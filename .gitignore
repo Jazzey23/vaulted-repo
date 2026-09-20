@@ -1,0 +1,26 @@
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environments
+myenv/
+venv/
+env/
+
+# Local Database
+db.sqlite3
+db.sqlite3-journal
+
+# Environment Variables & Secrets
+.env
+.env.local
+
+# User-Uploaded Media & Collected Static Files
+/media/
+/staticfiles/
+
+# IDE & OS Files
+.vscode/
+.DS_Store
+Thumbs.db
