@@ -1,0 +1,53 @@
+vaulted-repo/              # Root project directory
+│
+├── manage.py                  
+│
+├── vaulted/          # Main project configuration
+│   ├── __init__.py
+│   ├── settings.py            
+│   ├── urls.py                
+│   ├── asgi.py
+│   └── wsgi.py
+│
+|
+├── templates/                 # Global Tailwind templates folder
+│   ├── base.html              
+│   ├── home.html              
+│   ├── accounts/              
+│   │   ├── login.html
+│   │   └── register.html
+│   └── vaults/                
+│       ├── dashboard.html     # Lists all vaults for a creator
+│       └── vault_detail.html  # NEW: UI for navigating nested folders and files within a specific vault
+│
+├── accounts/                  # SLICE 1: Auth & Profiles
+│   ├── migrations/
+│   ├── models.py              # CustomUser, Profile
+│   ├── signals.py             
+│   ├── urls.py
+│   └── views.py               
+│
+├── vaults/                    # SLICE 2 & 3: Content, Folders & Watermarking
+│   ├── migrations/
+│   ├── models.py              # UPDATED: Vault, Folder (New), File (Now includes preview_status & preview_path)
+│   ├── urls.py
+│   └── views.py               # UPDATED: Handles nested folder creation, file uploads to specific folders, and watermark triggering
+│
+├── payments/                  # SLICE 4: Checkout & Webhooks
+│   ├── migrations/
+│   ├── models.py              # Payment (with client_email for guest checkout)
+│   ├── urls.py
+│   └── views.py               
+│
+├── downloads/                 # SLICE 5: Delivery & Tree Traversal
+│   ├── migrations/
+│   ├── models.py              # DownloadLink (Token and download_count logic)
+│   ├── urls.py
+│   └── views.py               # UPDATED: zipstream-ng logic now walks the Folder tree to reconstruct the exact directory structure inside the ZIP
+│
+├── static/                    
+│
+└── media/                     # Local storage fallback (mirrors your S3 storage_path structure)
+    ├── avatars/               
+    ├── originals/             # E.g., originals/abc123.png (High-res, locked)
+    └── previews/              # E.g., previews/abc123_wm.jpg (Low-res, public)
