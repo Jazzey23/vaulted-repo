@@ -11,13 +11,60 @@ class Vault(models.Model):
     currency = models.CharField(max_length=3, default='USD')
     
     STATUS_CHOICES = (
+        ('draft', 'Draft'),
         ('pending', 'Pending'),
+        ('viewed', 'Viewed'),
         ('paid', 'Paid'),
         ('released', 'Released'),
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    client_handle = models.CharField(max_length=100, blank=True, null=True, default='')
+    views_count = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def formatted_price(self):
+        cents = self.price_cents or 0
+        if cents % 100 == 0:
+            return f"${cents // 100:,}"
+        return f"${cents / 100:,.2f}"
+
+    @property
+    def status_category(self):
+        mapping = {
+            'pending': 'awaiting',
+            'viewed': 'awaiting',
+            'paid': 'released',
+            'released': 'released',
+            'draft': 'drafts',
+        }
+        return mapping.get(self.status, 'drafts')
+
+    @property
+    def status_label(self):
+        labels = {
+            'pending': 'Awaiting',
+            'viewed': 'Viewed',
+            'paid': 'Paid',
+            'released': 'Released',
+            'draft': 'Draft',
+        }
+        return labels.get(self.status, self.get_status_display())
+
+    @property
+    def badge_styles(self):
+        styles = {
+            'pending': ('bg-[rgba(184,242,77,0.6)]', 'text-[#072e1d]'),
+            'viewed': ('bg-[#d3ecd8]', 'text-[#0a5530]'),
+            'paid': ('bg-[#0c6d38]', 'text-[#fbfdf9]'),
+            'released': ('bg-[#0c6d38]', 'text-[#fbfdf9]'),
+            'draft': ('bg-[rgba(7,46,29,0.08)]', 'text-[rgba(7,46,29,0.55)]'),
+        }
+        return styles.get(self.status, ('bg-[rgba(7,46,29,0.08)]', 'text-[rgba(7,46,29,0.55)]'))
+
+    def __str__(self):
+        return f"{self.title} ({self.status})"
 
     class Meta:
         indexes = [
