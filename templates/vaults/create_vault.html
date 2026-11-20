@@ -1,0 +1,817 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}New Vault — Vaultwork{% endblock %}
+
+{% block extra_head %}
+<style>
+  .folder-item, .file-item {
+    transition: all 0.15s ease-in-out;
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-[#f4f7f2] text-[#071a12]">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 backdrop-blur-[12px] bg-[rgba(244,247,242,0.85)] border-b border-[rgba(7,46,29,0.1)]">
+    <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between">
+      <!-- Logo / Brand -->
+      <a href="{% url 'dashboard' %}" class="flex items-center gap-[10px] group">
+        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
+          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
+        </div>
+        <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#071a12]">
+          Vaultwork
+        </span>
+      </a>
+
+      <!-- Back to Dashboard -->
+      <a
+        href="{% url 'dashboard' %}"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-sans text-[13px] font-semibold text-[#0a4127] bg-[#edf7ef] hover:bg-[#d3ecd8] transition-colors"
+      >
+        <span>← Dashboard</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-grow py-10 px-5">
+    <div class="max-w-[760px] mx-auto">
+
+      <!-- PAGE TITLE -->
+      <div class="mb-8">
+        <h1 class="font-heading font-bold text-[32px] leading-[40px] tracking-[-0.8px] text-[#071a12]">
+          New vault
+        </h1>
+        <p class="font-sans font-normal text-[15px] leading-[22px] text-[rgba(7,46,29,0.55)] pt-1">
+          Upload files or whole folders. Image previews are watermarked automatically.
+        </p>
+      </div>
+
+      <!-- FORM -->
+      <form id="vaultCreationForm" method="post" action="{% url 'create_vault' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <!-- Hidden inputs for tree metadata -->
+        <input type="hidden" name="tree_structure" id="treeStructureInput" value="[]">
+        <input type="hidden" name="files_meta" id="filesMetaInput" value="[]">
+
+        <!-- FILE TREE CARD -->
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] shadow-[0px_1px_3px_rgba(7,46,29,0.05)] overflow-hidden mb-6">
+          
+          <!-- TOOLBAR ROW -->
+          <div class="px-6 py-4 border-b border-[rgba(7,46,29,0.08)] flex flex-wrap items-center justify-between gap-3 bg-white/60">
+            <!-- Breadcrumbs -->
+            <div id="breadcrumbsContainer" class="flex items-center gap-2 font-sans text-[14px] overflow-x-auto py-1">
+              <!-- Rendered via JS -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+              <!-- New Folder Button -->
+              <button
+                type="button"
+                id="btnNewFolder"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-white border border-[rgba(12,109,56,0.3)] hover:border-[#0c6d38] hover:bg-[#edf7ef] text-[#0a5530] text-[13px] font-sans font-medium shadow-sm transition-all cursor-pointer"
+              >
+                <img src="{% static 'icons/folder.svg' %}" alt="" class="w-3.5 h-3.5">
+                <span>New folder</span>
+              </button>
+
+              <!-- Add Files Button -->
+              <button
+                type="button"
+                id="btnAddFiles"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-[10px] bg-white border border-[rgba(12,109,56,0.3)] hover:border-[#0c6d38] hover:bg-[#edf7ef] text-[#0a5530] text-[13px] font-sans font-medium shadow-sm transition-all cursor-pointer"
+              >
+                <span class="text-[14px] leading-none font-bold">+</span>
+                <span>Files</span>
+              </button>
+
+              <!-- Upload Folder Button -->
+              <button
+                type="button"
+                id="btnUploadFolder"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-white border border-[rgba(12,109,56,0.3)] hover:border-[#0c6d38] hover:bg-[#edf7ef] text-[#0a5530] text-[13px] font-sans font-medium shadow-sm transition-all cursor-pointer"
+              >
+                <img src="{% static 'icons/upload.svg' %}" alt="" class="w-3.5 h-3.5">
+                <span>Upload</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- HIDDEN INPUTS FOR FILE SELECTION -->
+          <input type="file" id="hiddenFileInput" multiple class="hidden">
+          <input type="file" id="hiddenFolderInput" webkitdirectory directory multiple class="hidden">
+
+          <!-- TREE CONTENT CONTAINER (DRAG & DROP TARGET) -->
+          <div id="treeDropTarget" class="p-6 min-h-[260px] relative transition-colors">
+
+            <!-- FOLDERS SECTION -->
+            <div id="foldersSection" class="mb-6">
+              <h3 class="font-mono text-[11px] font-semibold uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)] mb-3">
+                FOLDERS
+              </h3>
+              <div id="foldersList" class="space-y-2">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- FILES SECTION -->
+            <div id="filesSection">
+              <h3 class="font-mono text-[11px] font-semibold uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)] mb-3">
+                FILES
+              </h3>
+              <div id="filesList" class="space-y-2">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- EMPTY DIRECTORY PLACEHOLDER -->
+            <div id="emptyDirectoryNotice" class="hidden py-12 text-center">
+              <div class="w-12 h-12 rounded-full bg-[#edf7ef] flex items-center justify-center mx-auto mb-3">
+                <img src="{% static 'icons/folder.svg' %}" alt="" class="w-6 h-6 opacity-60">
+              </div>
+              <p class="font-heading font-semibold text-[15px] text-[#071a12]">This folder is empty</p>
+              <p class="font-sans text-[13px] text-[rgba(7,46,29,0.55)] pt-0.5">Click "+ Files", "New folder", or drop deliverables here.</p>
+            </div>
+
+          </div>
+
+          <!-- CARD FOOTER (STATS & CLEAR ALL) -->
+          <div class="px-6 py-3.5 border-t border-[rgba(7,46,29,0.08)] bg-white/40 flex items-center justify-between font-mono text-[12px]">
+            <span id="treeStatsLabel" class="text-[rgba(7,46,29,0.5)]">
+              0 files total · 0 B
+            </span>
+            <button
+              type="button"
+              id="btnClearAll"
+              class="text-[rgba(7,46,29,0.6)] hover:text-rose-600 transition-colors cursor-pointer font-medium"
+            >
+              Clear all
+            </button>
+          </div>
+
+        </div>
+
+        <!-- VAULT DETAILS & METADATA CARD -->
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] p-6 shadow-[0px_1px_3px_rgba(7,46,29,0.05)] mb-8">
+          <h3 class="font-heading font-bold text-[18px] text-[#071a12] mb-1">Vault details</h3>
+          <p class="font-sans text-[13px] text-[rgba(7,46,29,0.55)] mb-5">Configure how your client will view and unlock this deliverable.</p>
+
+          <div class="space-y-4">
+            <!-- Title -->
+            <div>
+              <label for="vaultTitleInput" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+                Vault Title *
+              </label>
+              <input
+                type="text"
+                name="title"
+                id="vaultTitleInput"
+                required
+                placeholder="e.g. Automata Project"
+                class="w-full px-4 py-2.5 rounded-[12px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
+              >
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Client Handle -->
+              <div>
+                <label for="clientHandleInput" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+                  Client Handle / Name
+                </label>
+                <input
+                  type="text"
+                  name="client_handle"
+                  id="clientHandleInput"
+                  placeholder="@studio.kettle"
+                  class="w-full px-4 py-2.5 rounded-[12px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
+                >
+              </div>
+
+              <!-- Price -->
+              <div>
+                <label for="priceInput" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+                  Price (USD)
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-2.5 text-[14px] text-[rgba(7,46,29,0.5)]">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    name="price"
+                    id="priceInput"
+                    placeholder="480.00"
+                    class="w-full pl-8 pr-4 py-2.5 rounded-[12px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div>
+              <label for="descriptionInput" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+                Description / Client Note (Optional)
+              </label>
+              <textarea
+                name="description"
+                id="descriptionInput"
+                rows="2"
+                placeholder="Brief summary or delivery specifications for your client..."
+                class="w-full px-4 py-2.5 rounded-[12px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[13px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- FORM SUBMIT BUTTONS -->
+        <div class="flex items-center justify-end gap-3 pb-16">
+          <a
+            href="{% url 'dashboard' %}"
+            class="px-5 py-2.5 rounded-full font-sans font-medium text-[14px] text-[rgba(7,46,29,0.7)] hover:text-[#071a12] hover:bg-[rgba(7,46,29,0.05)] transition-all"
+          >
+            Cancel
+          </a>
+          <button
+            type="submit"
+            id="btnSubmitVault"
+            class="px-7 py-3 rounded-full font-sans font-semibold text-[15px] bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center gap-2 active:scale-[0.98]"
+          >
+            <span>Create vault</span>
+            <span class="text-xs opacity-80">→</span>
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </main>
+</div>
+
+<!-- NEW FOLDER MODAL -->
+<div id="newFolderModal" class="fixed inset-0 z-50 hidden bg-[rgba(7,26,18,0.5)] backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] shadow-2xl max-w-sm w-full p-5 relative">
+    <h3 class="font-heading font-bold text-[18px] text-[#071a12] mb-1">Create new folder</h3>
+    <p class="font-sans text-[13px] text-[rgba(7,46,29,0.55)] mb-4">Enter a folder name for the current directory.</p>
+    
+    <input
+      type="text"
+      id="folderNameInput"
+      placeholder="e.g. Assets"
+      class="w-full px-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all mb-4"
+    >
+
+    <div class="flex items-center justify-end gap-2">
+      <button
+        type="button"
+        id="btnCancelFolderModal"
+        class="px-4 py-2 rounded-full font-sans text-[13px] text-[rgba(7,46,29,0.7)] hover:text-[#071a12] transition-colors"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        id="btnConfirmFolderModal"
+        class="px-4 py-2 rounded-full font-sans font-semibold text-[13px] bg-[#0c6d38] text-white hover:bg-[#0a5530] transition-colors"
+      >
+        Create folder
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT TREE JAVASCRIPT LOGIC -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Tree State
+  // Folder format: { id: string, name: string, parentId: string|null }
+  // File format: { id: string, fileObj: File, name: string, size: number, folderId: string|null }
+  
+  let folders = [];
+  let files = [];
+  let currentFolderId = null; // null represents Vault root
+
+  // Pre-seed demo structure if user wants or starts fresh
+  // Let's check URL params: if '?sample=1' or initial demo
+  const urlParams = new URLSearchParams(window.location.search);
+  const startWithSample = urlParams.get('sample') === '1';
+
+  if (startWithSample) {
+    initSampleData();
+  }
+
+  // DOM Elements
+  const breadcrumbsContainer = document.getElementById('breadcrumbsContainer');
+  const foldersSection = document.getElementById('foldersSection');
+  const foldersList = document.getElementById('foldersList');
+  const filesSection = document.getElementById('filesSection');
+  const filesList = document.getElementById('filesList');
+  const emptyDirectoryNotice = document.getElementById('emptyDirectoryNotice');
+  const treeStatsLabel = document.getElementById('treeStatsLabel');
+  const treeDropTarget = document.getElementById('treeDropTarget');
+
+  const btnNewFolder = document.getElementById('btnNewFolder');
+  const btnAddFiles = document.getElementById('btnAddFiles');
+  const btnUploadFolder = document.getElementById('btnUploadFolder');
+  const btnClearAll = document.getElementById('btnClearAll');
+  const hiddenFileInput = document.getElementById('hiddenFileInput');
+  const hiddenFolderInput = document.getElementById('hiddenFolderInput');
+
+  const newFolderModal = document.getElementById('newFolderModal');
+  const folderNameInput = document.getElementById('folderNameInput');
+  const btnCancelFolderModal = document.getElementById('btnCancelFolderModal');
+  const btnConfirmFolderModal = document.getElementById('btnConfirmFolderModal');
+
+  const vaultForm = document.getElementById('vaultCreationForm');
+  const vaultTitleInput = document.getElementById('vaultTitleInput');
+  const treeStructureInput = document.getElementById('treeStructureInput');
+  const filesMetaInput = document.getElementById('filesMetaInput');
+
+  function initSampleData() {
+    const schoolFolderId = 'folder_' + Date.now();
+    const automataFolderId = 'folder_' + (Date.now() + 1);
+
+    folders.push({
+      id: schoolFolderId,
+      name: 'school',
+      parentId: null
+    });
+
+    folders.push({
+      id: automataFolderId,
+      name: 'Automata',
+      parentId: schoolFolderId
+    });
+
+    // Create a mock sample text file inside school
+    files.push({
+      id: 'file_demo_1',
+      fileObj: null,
+      name: 'Automata.txt',
+      size: 13 * 1024 * 1024,
+      folderId: schoolFolderId
+    });
+
+    // Set current folder to school to match the user's screenshot exactly!
+    currentFolderId = schoolFolderId;
+    if (vaultTitleInput) {
+      vaultTitleInput.value = 'Automata Deliverables';
+    }
+  }
+
+  // Helper: Format bytes to KB / MB / GB
+  function formatBytes(bytes) {
+    if (!bytes || bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  // Helper: Get file extension
+  function getFileExtension(filename) {
+    if (!filename) return 'FILE';
+    const parts = filename.split('.');
+    if (parts.length > 1) {
+      return parts.pop().toUpperCase().slice(0, 4);
+    }
+    return 'FILE';
+  }
+
+  // Calculate total items and total size for a folder recursively
+  function getFolderStats(folderId) {
+    let count = 0;
+    let size = 0;
+
+    // Direct files
+    files.filter(f => f.folderId === folderId).forEach(f => {
+      count++;
+      size += f.size || 0;
+    });
+
+    // Subfolders
+    const subfolders = folders.filter(f => f.parentId === folderId);
+    subfolders.forEach(sub => {
+      const subStats = getFolderStats(sub.id);
+      count += subStats.count;
+      size += subStats.size;
+    });
+
+    return { count, size };
+  }
+
+  // Render Breadcrumb Path
+  function renderBreadcrumbs() {
+    breadcrumbsContainer.innerHTML = '';
+
+    // Build path from currentFolderId back to root
+    const path = [];
+    let cur = currentFolderId;
+    while (cur) {
+      const found = folders.find(f => f.id === cur);
+      if (found) {
+        path.unshift(found);
+        cur = found.parentId;
+      } else {
+        break;
+      }
+    }
+
+    // 1. Vault Root button
+    const rootBtn = document.createElement('button');
+    rootBtn.type = 'button';
+    rootBtn.className = `flex items-center gap-1.5 font-medium transition-colors cursor-pointer ${
+      path.length === 0 ? 'text-[#071a12] font-semibold' : 'text-[rgba(7,46,29,0.55)] hover:text-[#0c6d38]'
+    }`;
+    rootBtn.innerHTML = `
+      <img src="{% static 'icons/folder.svg' %}" class="w-4 h-4 opacity-75" alt="">
+      <span>Vault root</span>
+    `;
+    rootBtn.addEventListener('click', () => {
+      currentFolderId = null;
+      renderTree();
+    });
+    breadcrumbsContainer.appendChild(rootBtn);
+
+    // 2. Path segments
+    path.forEach((folder, idx) => {
+      const isLast = idx === path.length - 1;
+
+      const sep = document.createElement('span');
+      sep.className = 'text-[rgba(7,46,29,0.3)] font-mono text-xs select-none';
+      sep.textContent = '/';
+      breadcrumbsContainer.appendChild(sep);
+
+      const segmentBtn = document.createElement('button');
+      segmentBtn.type = 'button';
+      segmentBtn.className = `font-medium transition-colors cursor-pointer ${
+        isLast ? 'text-[#071a12] font-semibold' : 'text-[rgba(7,46,29,0.55)] hover:text-[#0c6d38]'
+      }`;
+      segmentBtn.textContent = folder.name;
+      segmentBtn.addEventListener('click', () => {
+        currentFolderId = folder.id;
+        renderTree();
+      });
+      breadcrumbsContainer.appendChild(segmentBtn);
+    });
+  }
+
+  // Render Main Tree (Folders + Files in current directory)
+  function renderTree() {
+    renderBreadcrumbs();
+
+    const currentSubfolders = folders.filter(f => f.parentId === currentFolderId);
+    const currentFiles = files.filter(f => f.folderId === currentFolderId);
+
+    // Render Folders
+    if (currentSubfolders.length > 0) {
+      foldersSection.classList.remove('hidden');
+      foldersList.innerHTML = '';
+
+      currentSubfolders.forEach(folder => {
+        const stats = getFolderStats(folder.id);
+        const itemText = stats.count === 1 ? '1 item' : `${stats.count} items`;
+        const sizeText = formatBytes(stats.size);
+
+        const card = document.createElement('div');
+        card.className = 'folder-item group rounded-[14px] bg-[#f4f7f2]/70 border border-[rgba(7,46,29,0.08)] px-4 py-3.5 flex items-center justify-between hover:bg-[#edf7ef] hover:border-[#6fc384] transition-all cursor-pointer';
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3.5 flex-grow min-w-0">
+            <div class="w-8 h-8 rounded-[8px] bg-white border border-[rgba(12,109,56,0.2)] flex items-center justify-center shrink-0 shadow-2xs group-hover:bg-[#d3ecd8]/60 transition-colors">
+              <img src="{% static 'icons/folder.svg' %}" alt="Folder" class="w-4 h-4 text-[#0c6d38]">
+            </div>
+            <div class="truncate">
+              <p class="font-heading font-bold text-[15px] leading-[20px] text-[#071a12] truncate">${escapeHtml(folder.name)}</p>
+              <p class="font-sans text-[12px] leading-[16px] text-[rgba(7,46,29,0.55)] pt-0.5">${itemText} · ${sizeText}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="btn-delete-folder p-1 rounded-md text-[rgba(7,46,29,0.35)] hover:text-rose-600 hover:bg-rose-50 transition-colors opacity-0 group-hover:opacity-100" title="Delete folder">
+              ✕
+            </button>
+            <div class="w-6 h-6 flex items-center justify-center text-[rgba(7,46,29,0.4)] group-hover:text-[#0c6d38] group-hover:translate-x-0.5 transition-all">
+              <img src="{% static 'icons/chevron-right.svg' %}" alt="" class="w-3.5 h-3.5">
+            </div>
+          </div>
+        `;
+
+        // Click on card navigates into folder
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.btn-delete-folder')) return;
+          currentFolderId = folder.id;
+          renderTree();
+        });
+
+        // Delete button
+        const delBtn = card.querySelector('.btn-delete-folder');
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteFolder(folder.id);
+        });
+
+        foldersList.appendChild(card);
+      });
+    } else {
+      foldersSection.classList.add('hidden');
+    }
+
+    // Render Files
+    if (currentFiles.length > 0) {
+      filesSection.classList.remove('hidden');
+      filesList.innerHTML = '';
+
+      currentFiles.forEach(file => {
+        const ext = getFileExtension(file.name);
+        const card = document.createElement('div');
+        card.className = 'file-item group rounded-[14px] bg-[#f4f7f2]/70 border border-[rgba(7,46,29,0.08)] px-4 py-3 flex items-center justify-between hover:bg-[#edf7ef] hover:border-[rgba(7,46,29,0.15)] transition-colors';
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3.5 min-w-0">
+            <span class="px-2 py-1 rounded-[6px] bg-[#d3ecd8] text-[#0a5530] font-mono font-bold text-[11px] uppercase tracking-wider shrink-0">
+              ${ext}
+            </span>
+            <span class="font-sans font-semibold text-[14px] leading-[20px] text-[#071a12] truncate">
+              ${escapeHtml(file.name)}
+            </span>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="font-mono text-[12px] text-[rgba(7,46,29,0.5)]">
+              ${formatBytes(file.size)}
+            </span>
+            <button type="button" class="btn-delete-file p-1 rounded-md text-[rgba(7,46,29,0.35)] hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Remove file">
+              ✕
+            </button>
+          </div>
+        `;
+
+        const delBtn = card.querySelector('.btn-delete-file');
+        delBtn.addEventListener('click', () => {
+          deleteFile(file.id);
+        });
+
+        filesList.appendChild(card);
+      });
+    } else {
+      filesSection.classList.add('hidden');
+    }
+
+    // Empty state
+    if (currentSubfolders.length === 0 && currentFiles.length === 0) {
+      emptyDirectoryNotice.classList.remove('hidden');
+    } else {
+      emptyDirectoryNotice.classList.add('hidden');
+    }
+
+    // Update Footer Stats
+    updateFooterStats();
+  }
+
+  function updateFooterStats() {
+    const totalFilesCount = files.length;
+    let totalBytes = 0;
+    files.forEach(f => {
+      totalBytes += (f.size || 0);
+    });
+
+    const fileLabel = totalFilesCount === 1 ? '1 file total' : `${totalFilesCount} files total`;
+    treeStatsLabel.textContent = `${fileLabel} · ${formatBytes(totalBytes)}`;
+  }
+
+  function deleteFile(fileId) {
+    files = files.filter(f => f.id !== fileId);
+    renderTree();
+  }
+
+  function deleteFolder(folderId) {
+    // Find all subfolder IDs recursively
+    const idsToDelete = [folderId];
+    function collectSubfolderIds(id) {
+      const subs = folders.filter(f => f.parentId === id);
+      subs.forEach(s => {
+        idsToDelete.push(s.id);
+        collectSubfolderIds(s.id);
+      });
+    }
+    collectSubfolderIds(folderId);
+
+    // Remove folders & files
+    folders = folders.filter(f => !idsToDelete.includes(f.id));
+    files = files.filter(f => !idsToDelete.includes(f.folderId));
+
+    if (idsToDelete.includes(currentFolderId)) {
+      currentFolderId = null;
+    }
+
+    renderTree();
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // Modal: New Folder
+  btnNewFolder.addEventListener('click', () => {
+    folderNameInput.value = '';
+    newFolderModal.classList.remove('hidden');
+    folderNameInput.focus();
+  });
+
+  btnCancelFolderModal.addEventListener('click', () => {
+    newFolderModal.classList.add('hidden');
+  });
+
+  btnConfirmFolderModal.addEventListener('click', () => {
+    const name = folderNameInput.value.trim();
+    if (name) {
+      const newFolder = {
+        id: 'folder_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+        name: name,
+        parentId: currentFolderId
+      };
+      folders.push(newFolder);
+      newFolderModal.classList.add('hidden');
+      renderTree();
+    }
+  });
+
+  folderNameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      btnConfirmFolderModal.click();
+    } else if (e.key === 'Escape') {
+      newFolderModal.classList.add('hidden');
+    }
+  });
+
+  // Add Files
+  btnAddFiles.addEventListener('click', () => {
+    hiddenFileInput.click();
+  });
+
+  hiddenFileInput.addEventListener('change', (e) => {
+    const selectedFiles = Array.from(e.target.files);
+    addFilesToCurrentDirectory(selectedFiles);
+    hiddenFileInput.value = '';
+  });
+
+  // Upload Directory / Folder
+  btnUploadFolder.addEventListener('click', () => {
+    hiddenFolderInput.click();
+  });
+
+  hiddenFolderInput.addEventListener('change', (e) => {
+    const selectedFiles = Array.from(e.target.files);
+    importDirectoryFiles(selectedFiles);
+    hiddenFolderInput.value = '';
+  });
+
+  // Adding loose files into current directory
+  function addFilesToCurrentDirectory(fileObjs) {
+    fileObjs.forEach(f => {
+      files.push({
+        id: 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+        fileObj: f,
+        name: f.name,
+        size: f.size,
+        folderId: currentFolderId
+      });
+    });
+
+    if (!vaultTitleInput.value && fileObjs.length > 0) {
+      const cleanName = fileObjs[0].name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
+      vaultTitleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+    }
+
+    renderTree();
+  }
+
+  // Importing a whole folder with webkitRelativePath
+  function importDirectoryFiles(fileList) {
+    // Map folder relative paths to folder IDs
+    const folderPathMap = {}; // "folder/subfolder" -> folderId
+
+    fileList.forEach(file => {
+      const relPath = file.webkitRelativePath || file.name;
+      const parts = relPath.split('/');
+
+      // Path parts except the filename
+      let parentId = currentFolderId;
+      let accumPath = '';
+
+      for (let i = 0; i < parts.length - 1; i++) {
+        const segName = parts[i];
+        accumPath = accumPath ? `${accumPath}/${segName}` : segName;
+
+        if (!folderPathMap[accumPath]) {
+          const newId = 'folder_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+          folders.push({
+            id: newId,
+            name: segName,
+            parentId: parentId
+          });
+          folderPathMap[accumPath] = newId;
+        }
+        parentId = folderPathMap[accumPath];
+      }
+
+      // Add file to target folder
+      files.push({
+        id: 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+        fileObj: file,
+        name: file.name,
+        size: file.size,
+        folderId: parentId
+      });
+    });
+
+    if (!vaultTitleInput.value && fileList.length > 0) {
+      const firstFolderName = fileList[0].webkitRelativePath ? fileList[0].webkitRelativePath.split('/')[0] : '';
+      if (firstFolderName) {
+        vaultTitleInput.value = firstFolderName.charAt(0).toUpperCase() + firstFolderName.slice(1);
+      }
+    }
+
+    renderTree();
+  }
+
+  // Drag and drop onto tree container
+  ['dragenter', 'dragover'].forEach(name => {
+    treeDropTarget.addEventListener(name, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      treeDropTarget.classList.add('bg-[#edf7ef]/70');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(name => {
+    treeDropTarget.addEventListener(name, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      treeDropTarget.classList.remove('bg-[#edf7ef]/70');
+    });
+  });
+
+  treeDropTarget.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    if (dt.files && dt.files.length > 0) {
+      addFilesToCurrentDirectory(Array.from(dt.files));
+    }
+  });
+
+  // Clear all
+  btnClearAll.addEventListener('click', () => {
+    if (confirm('Clear all folders and files in this vault?')) {
+      folders = [];
+      files = [];
+      currentFolderId = null;
+      renderTree();
+    }
+  });
+
+  // Form Submit: Prepare JSON Manifest and Files
+  vaultForm.addEventListener('submit', function(e) {
+    // If no title entered
+    if (!vaultTitleInput.value.trim()) {
+      e.preventDefault();
+      alert('Please enter a title for your vault.');
+      vaultTitleInput.focus();
+      return;
+    }
+
+    // Set tree structure JSON
+    treeStructureInput.value = JSON.stringify(folders);
+
+    // Prepare files manifest
+    const metaList = [];
+    const formData = new FormData(vaultForm);
+
+    // Append actual File objects to formData
+    files.forEach((f, idx) => {
+      metaList.push({
+        id: f.id,
+        name: f.name,
+        size: f.size,
+        folderId: f.folderId
+      });
+      if (f.fileObj) {
+        formData.append('uploaded_files', f.fileObj, f.name);
+      }
+    });
+
+    filesMetaInput.value = JSON.stringify(metaList);
+  });
+
+  // Initial render
+  renderTree();
+});
+</script>
+{% endblock %}
