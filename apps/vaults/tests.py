@@ -1,3 +1,179 @@
-from django.test import TestCase
+import json
+from django.test import TestCase, Client
+from django.urls import reverse
+from apps.accounts.models import CustomUser
+from apps.vaults.models import Vault, Folder, File
 
-# Create your tests here.
+class VaultsViewTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = CustomUser.objects.create_user(
+            email='remy@studio.com',
+            password='TestPassword123!',
+            username='remy_studio'
+        )
+        if hasattr(self.user, 'profile'):
+            self.user.profile.display_name = 'Remy'
+            self.user.profile.save()
+
+    def test_home_page_renders_ok(self):
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Vaultwork')
+
+    def test_dashboard_requires_login(self):
+        response = self.client.get(reverse('dashboard'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response.headers['Location'])
+
+    def test_dashboard_empty_state_and_demo_seed(self):
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        response = self.client.get(reverse('dashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No vaults in your database yet')
+        self.assertContains(response, 'Load demo vaults')
+
+        # Test seeding demo vaults
+        seed_response = self.client.post(reverse('seed_demo_vaults'))
+        self.assertRedirects(seed_response, reverse('dashboard'))
+        self.assertEqual(Vault.objects.filter(creator=self.user).count(), 5)
+
+        # Dashboard now displays the seeded vaults from DB
+        res_after_seed = self.client.get(reverse('dashboard'))
+        self.assertContains(res_after_seed, 'Aurora — Ref Sheet')
+        self.assertContains(res_after_seed, 'Guild Banner Set')
+        self.assertContains(res_after_seed, 'Chibi Emote Pack')
+        self.assertContains(res_after_seed, 'Album Cover — v3')
+        self.assertContains(res_after_seed, 'Tarot Deck (22)')
+
+    def test_create_vault_page_renders_tree_elements(self):
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        response = self.client.get(reverse('create_vault'))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'vaults/create_vault.html')
+        self.assertContains(response, 'New vault')
+        self.assertContains(response, 'Upload files or whole folders')
+        self.assertContains(response, 'New folder')
+        self.assertContains(response, '+ Files')
+        self.assertContains(response, 'Upload')
+        self.assertContains(response, 'Vault root')
+
+    def test_create_vault_with_nested_folder_tree(self):
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+
+        tree = [
+            {'id': 'f_school', 'name': 'school', 'parentId': None},
+            {'id': 'f_automata', 'name': 'Automata', 'parentId': 'f_school'}
+        ]
+        files_meta = [
+            {'name': 'Automata.txt', 'size': 13631488, 'folderId': 'f_automata'}
+        ]
+
+        response = self.client.post(reverse('create_vault'), {
+            'title': 'Automata Final Deliverables',
+            'client_handle': '@nyx.games',
+            'price': '480.00',
+            'status': 'pending',
+            'description': 'Deliverable files in nested school/Automata directory',
+            'tree_structure': json.dumps(tree),
+            'files_meta': json.dumps(files_meta),
+        })
+
+        vault = Vault.objects.get(title='Automata Final Deliverables', creator=self.user)
+        self.assertRedirects(response, reverse('vault_detail', kwargs={'vault_id': vault.id}))
+        self.assertEqual(vault.price_cents, 48000)
+        self.assertEqual(vault.client_handle, '@nyx.games')
+
+        # Check Folder hierarchy
+        school_folder = Folder.objects.get(vault=vault, name='school')
+        self.assertIsNone(school_folder.parent_folder)
+
+        automata_folder = Folder.objects.get(vault=vault, name='Automata')
+        self.assertEqual(automata_folder.parent_folder, school_folder)
+
+        # Check File
+        file_obj = File.objects.get(vault=vault, original_filename='Automata.txt')
+        self.assertEqual(file_obj.folder, automata_folder)
+        self.assertEqual(file_obj.file_size_bytes, 13631488)
+        self.assertEqual(file_obj.file_type, 'txt')
+
+    def test_vault_detail_view_and_client_tab(self):
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='Test Explorer Vault',
+            client_handle='@studio.kettle',
+            price_cents=10000,
+            status='pending'
+        )
+        folder = Folder.objects.create(vault=vault, name='SubAssets')
+        File.objects.create(
+            vault=vault,
+            folder=folder,
+            original_filename='preview.png',
+            file_type='png',
+            storage_path='vaults/test/preview.png',
+            file_size_bytes=2048
+        )
+
+        response = self.client.get(reverse('vault_detail', kwargs={'vault_id': vault.id}))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'vaults/vault_detail.html')
+        self.assertContains(response, 'Test Explorer Vault')
+        self.assertContains(response, 'SubAssets')
+        self.assertContains(response, 'preview.png')
+        self.assertContains(response, 'Client Vault Link')
+        self.assertContains(response, 'Delete vault')
+
+    def test_public_vault_view(self):
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='Public Client Vault',
+            client_handle='@client',
+            price_cents=25000,
+            status='pending',
+            views_count=0
+        )
+        response = self.client.get(reverse('public_vault', kwargs={'sharing_token': vault.sharing_token}))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'vaults/public_vault.html')
+        self.assertContains(response, 'Public Client Vault')
+        self.assertContains(response, '$250')
+
+        # Check views count incremented
+        vault.refresh_from_db()
+        self.assertEqual(vault.views_count, 1)
+
+    def test_delete_vault(self):
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='To Be Deleted',
+            price_cents=5000,
+            status='draft'
+        )
+        vault_id = vault.id
+
+        # POST to delete
+        response = self.client.post(reverse('delete_vault', kwargs={'vault_id': vault_id}))
+        self.assertRedirects(response, reverse('dashboard'))
+        self.assertFalse(Vault.objects.filter(id=vault_id).exists())
+
+    def test_cannot_delete_other_user_vault(self):
+        other_user = CustomUser.objects.create_user(
+            email='other@studio.com',
+            password='TestPassword123!',
+            username='other_user'
+        )
+        other_vault = Vault.objects.create(
+            creator=other_user,
+            title='Other User Vault',
+            price_cents=5000,
+            status='draft'
+        )
+
+        # Logged in as self.user
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        response = self.client.post(reverse('delete_vault', kwargs={'vault_id': other_vault.id}))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Vault.objects.filter(id=other_vault.id).exists())

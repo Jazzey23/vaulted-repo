@@ -1,0 +1,805 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ vault.title }} — Vaultwork{% endblock %}
+
+{% block extra_head %}
+<style>
+  .folder-item, .file-item {
+    transition: all 0.15s ease-in-out;
+  }
+  .watermark-overlay {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(7, 46, 29, 0.06),
+      rgba(7, 46, 29, 0.06) 20px,
+      rgba(7, 46, 29, 0.02) 20px,
+      rgba(7, 46, 29, 0.02) 40px
+    );
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-[#f4f7f2] text-[#071a12]">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 backdrop-blur-[12px] bg-[rgba(244,247,242,0.85)] border-b border-[rgba(7,46,29,0.1)]">
+    <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between">
+      <!-- Logo / Brand -->
+      <a href="{% url 'dashboard' %}" class="flex items-center gap-[10px] group">
+        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
+          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
+        </div>
+        <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#071a12]">
+          Vaultwork
+        </span>
+      </a>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-3">
+        <!-- Delete Vault Button -->
+        <button
+          type="button"
+          onclick="openDeleteModal()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-sans text-[13px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 transition-colors cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          <span>Delete vault</span>
+        </button>
+
+        <!-- Back to Dashboard -->
+        <a
+          href="{% url 'dashboard' %}"
+          class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-sans text-[13px] font-semibold text-[#0a4127] bg-[#edf7ef] hover:bg-[#d3ecd8] transition-colors"
+        >
+          <span>← All Vaults</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-grow py-8 px-5">
+    <div class="max-w-[780px] mx-auto">
+
+      <!-- VAULT TITLE & STATUS HEADER -->
+      <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div>
+          <div class="flex items-center gap-3 mb-1">
+            <h1 class="font-heading font-bold text-[30px] leading-[38px] tracking-[-0.6px] text-[#071a12]">
+              {{ vault.title }}
+            </h1>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-sans font-semibold text-[12px] leading-none {{ vault.badge_styles.0 }} {{ vault.badge_styles.1 }}">
+              {{ vault.status_label }}
+            </span>
+          </div>
+          <p class="font-sans text-[14px] text-[rgba(7,46,29,0.55)]">
+            Client: <span class="font-mono text-[#0a4127] font-semibold">{{ vault.client_handle }}</span>
+            · Price: <span class="font-semibold text-[#071a12]">{{ vault.formatted_price }}</span>
+            · Created: <span class="font-mono text-xs">{{ vault.created_at|date:"M d, Y" }}</span>
+          </p>
+        </div>
+
+        <!-- Quick Client Link Pill -->
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="switchTab('clientLinkTab')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#fbfdf9] border border-[rgba(12,109,56,0.3)] hover:border-[#0c6d38] text-[#0a5530] text-[12px] font-sans font-medium transition-all shadow-2xs cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span>Client Link</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MAIN TABS NAVIGATION -->
+      <div class="flex items-center gap-2 mb-6 border-b border-[rgba(7,46,29,0.1)] pb-1">
+        <button
+          type="button"
+          id="tabBtnFiles"
+          onclick="switchTab('filesTab')"
+          class="tab-nav-btn px-5 py-2.5 rounded-t-[12px] font-sans font-semibold text-[14px] text-[#0c6d38] border-b-2 border-[#0c6d38] flex items-center gap-2 transition-all cursor-pointer"
+        >
+          <img src="{% static 'icons/folder.svg' %}" alt="" class="w-4 h-4">
+          <span>Files & Directory Tree</span>
+          <span class="ml-1 px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#edf7ef] text-[#0a5530]">
+            {{ total_files }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="tabBtnClientLink"
+          onclick="switchTab('clientLinkTab')"
+          class="tab-nav-btn px-5 py-2.5 rounded-t-[12px] font-sans font-medium text-[14px] text-[rgba(7,46,29,0.6)] hover:text-[#071a12] border-b-2 border-transparent flex items-center gap-2 transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+          <span>Client Vault Link</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: FILES & DIRECTORY TREE -->
+      <div id="filesTab" class="tab-pane">
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] shadow-[0px_1px_3px_rgba(7,46,29,0.05)] overflow-hidden mb-6">
+          
+          <!-- TOOLBAR ROW -->
+          <div class="px-6 py-4 border-b border-[rgba(7,46,29,0.08)] flex flex-wrap items-center justify-between gap-3 bg-white/60">
+            <!-- Breadcrumbs -->
+            <div id="breadcrumbsContainer" class="flex items-center gap-2 font-sans text-[14px] overflow-x-auto py-1">
+              <!-- Rendered via JS -->
+            </div>
+
+            <div class="text-xs font-mono text-[rgba(7,46,29,0.5)]">
+              Click any file for preview
+            </div>
+          </div>
+
+          <!-- TREE CONTENT CONTAINER -->
+          <div class="p-6 min-h-[260px] relative">
+
+            <!-- FOLDERS SECTION -->
+            <div id="foldersSection" class="mb-6">
+              <h3 class="font-mono text-[11px] font-semibold uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)] mb-3">
+                FOLDERS
+              </h3>
+              <div id="foldersList" class="space-y-2">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- FILES SECTION -->
+            <div id="filesSection">
+              <h3 class="font-mono text-[11px] font-semibold uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)] mb-3">
+                FILES
+              </h3>
+              <div id="filesList" class="space-y-2">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- EMPTY DIRECTORY PLACEHOLDER -->
+            <div id="emptyDirectoryNotice" class="hidden py-12 text-center">
+              <div class="w-12 h-12 rounded-full bg-[#edf7ef] flex items-center justify-center mx-auto mb-3">
+                <img src="{% static 'icons/folder.svg' %}" alt="" class="w-6 h-6 opacity-60">
+              </div>
+              <p class="font-heading font-semibold text-[15px] text-[#071a12]">This folder is empty</p>
+              <p class="font-sans text-[13px] text-[rgba(7,46,29,0.55)] pt-0.5">No files or subfolders inside this path.</p>
+            </div>
+
+          </div>
+
+          <!-- CARD FOOTER (STATS) -->
+          <div class="px-6 py-3.5 border-t border-[rgba(7,46,29,0.08)] bg-white/40 flex items-center justify-between font-mono text-[12px]">
+            <span id="treeStatsLabel" class="text-[rgba(7,46,29,0.5)]">
+              {{ total_files }} file{% if total_files != 1 %}s{% endif %} total · {{ total_size|filesizeformat }}
+            </span>
+            <span class="text-[#0c6d38] font-mono text-[12px] font-medium flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#0c6d38] animate-pulse"></span>
+              Encrypted in Vault
+            </span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 2: CLIENT VAULT LINK -->
+      <div id="clientLinkTab" class="tab-pane hidden">
+        <div class="space-y-6">
+
+          <!-- Share Link Card -->
+          <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] p-6 shadow-[0px_1px_3px_rgba(7,46,29,0.05)]">
+            <div class="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 class="font-heading font-bold text-[19px] text-[#071a12]">Client Access & Escrow Link</h3>
+                <p class="font-sans text-[14px] text-[rgba(7,46,29,0.6)] pt-0.5">
+                  Share this unique link with <strong class="text-[#071a12]">{{ vault.client_handle }}</strong>. Previews are watermarked until they pay.
+                </p>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#edf7ef] text-[#0a5530] border border-[#6fc384]/30">
+                Escrow Protected
+              </span>
+            </div>
+
+            <!-- URL Copy Input Bar -->
+            <div class="bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] rounded-[14px] p-2 flex flex-wrap sm:flex-nowrap items-center gap-2 mb-4 focus-within:border-[#0c6d38] transition-colors">
+              <div class="flex items-center gap-2 px-2 flex-grow min-w-0">
+                <svg class="w-4 h-4 text-[rgba(7,46,29,0.4)] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <input
+                  type="text"
+                  id="clientLinkInput"
+                  readonly
+                  value="{{ client_link }}"
+                  class="bg-transparent border-0 outline-none font-mono text-[13px] text-[#071a12] w-full select-all"
+                >
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  id="btnCopyClientLink"
+                  onclick="copyClientLink()"
+                  class="px-4 py-2 rounded-[10px] bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] font-sans font-semibold text-[13px] shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  <svg id="copyIconSvg" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span id="copyBtnText">Copy link</span>
+                </button>
+
+                <a
+                  href="{{ client_link }}"
+                  target="_blank"
+                  class="px-3.5 py-2 rounded-[10px] bg-white border border-[rgba(7,46,29,0.15)] hover:border-[#0c6d38] text-[#0a5530] font-sans font-medium text-[13px] transition-colors"
+                  title="Open client view in new tab"
+                >
+                  Open ↗
+                </a>
+              </div>
+            </div>
+
+            <!-- Client Escrow Stats -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div class="p-3.5 rounded-[12px] bg-white border border-[rgba(7,46,29,0.08)]">
+                <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Unlock Price</p>
+                <p class="font-heading font-bold text-[18px] text-[#071a12] pt-0.5">{{ vault.formatted_price }}</p>
+              </div>
+              <div class="p-3.5 rounded-[12px] bg-white border border-[rgba(7,46,29,0.08)]">
+                <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Client</p>
+                <p class="font-mono font-semibold text-[13px] text-[#0a4127] pt-1 truncate">{{ vault.client_handle }}</p>
+              </div>
+              <div class="p-3.5 rounded-[12px] bg-white border border-[rgba(7,46,29,0.08)]">
+                <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Status</p>
+                <p class="font-sans font-semibold text-[13px] text-[#071a12] pt-1">{{ vault.status_label }}</p>
+              </div>
+              <div class="p-3.5 rounded-[12px] bg-white border border-[rgba(7,46,29,0.08)]">
+                <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Client Views</p>
+                <p class="font-heading font-bold text-[18px] text-[#071a12] pt-0.5">{{ vault.views_count }}</p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Escrow Guarantee Notice -->
+          <div class="rounded-[16px] bg-[rgba(237,247,239,0.8)] border border-[#6fc384]/40 p-5 flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-full bg-[#0c6d38] flex items-center justify-center shrink-0 text-white mt-0.5">
+              <img src="{% static 'icons/lock.svg' %}" alt="Protected" class="w-4 h-4 invert">
+            </div>
+            <div>
+              <h4 class="font-heading font-bold text-[15px] text-[#071a12]">How Client Escrow Works</h4>
+              <p class="font-sans text-[13px] leading-[20px] text-[rgba(7,46,29,0.7)] pt-1">
+                Clients who open this link can browse the deliverable tree and inspect watermarked previews.
+                Full original ZIP downloads unlock automatically only after Stripe escrow payment completes.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- SIDE FILE PREVIEW DRAWER (SLIDE-OVER ON THE RIGHT) -->
+<div
+  id="filePreviewBackdrop"
+  onclick="closePreviewDrawer()"
+  class="fixed inset-0 z-40 bg-[rgba(7,26,18,0.35)] backdrop-blur-xs transition-opacity duration-300 opacity-0 pointer-events-none"
+></div>
+
+<div
+  id="filePreviewDrawer"
+  class="fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[480px] md:w-[540px] bg-[#fbfdf9] border-l border-[rgba(7,46,29,0.15)] shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out"
+>
+  <!-- Drawer Header -->
+  <div class="px-6 py-4 border-b border-[rgba(7,46,29,0.1)] flex items-center justify-between bg-white/70 shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <span id="previewExtBadge" class="px-2.5 py-1 rounded-[6px] bg-[#d3ecd8] text-[#0a5530] font-mono font-bold text-[11px] uppercase tracking-wider shrink-0">
+        TXT
+      </span>
+      <div class="truncate">
+        <h3 id="previewFilename" class="font-heading font-bold text-[16px] text-[#071a12] truncate">
+          filename.ext
+        </h3>
+        <p id="previewFilesize" class="font-mono text-[12px] text-[rgba(7,46,29,0.5)]">
+          0 B
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      onclick="closePreviewDrawer()"
+      class="w-8 h-8 rounded-full flex items-center justify-center text-[rgba(7,46,29,0.5)] hover:text-[#071a12] hover:bg-[rgba(7,46,29,0.08)] transition-all cursor-pointer shrink-0"
+      title="Close preview"
+    >
+      ✕
+    </button>
+  </div>
+
+  <!-- Drawer Body Content -->
+  <div id="previewBody" class="p-6 overflow-y-auto flex-grow flex flex-col items-center justify-center bg-[#f4f7f2]">
+    <!-- Dynamically filled: image, text, audio, video, or unsupported notice -->
+  </div>
+
+  <!-- Drawer Footer Info -->
+  <div class="px-6 py-3.5 border-t border-[rgba(7,46,29,0.08)] bg-white/50 shrink-0 text-xs font-mono text-[rgba(7,46,29,0.6)] flex items-center justify-between">
+    <div class="flex items-center gap-1.5">
+      <span class="w-2 h-2 rounded-full bg-[#0c6d38]"></span>
+      <span>Encrypted In Vault</span>
+    </div>
+    <span id="previewFolderLocation" class="truncate max-w-[200px]">Vault root</span>
+  </div>
+</div>
+
+<!-- DELETE VAULT CONFIRMATION MODAL -->
+<div id="deleteVaultModal" class="fixed inset-0 z-50 hidden bg-[rgba(7,26,18,0.6)] backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.15)] rounded-[20px] shadow-2xl max-w-md w-full p-6 relative">
+    <div class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center mb-4 text-rose-600">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+    </div>
+
+    <h3 class="font-heading font-bold text-[20px] text-[#071a12] mb-1">Delete this vault?</h3>
+    <p class="font-sans text-[14px] leading-[20px] text-[rgba(7,46,29,0.65)] mb-6">
+      Are you sure you want to permanently delete <strong class="text-[#071a12]">"{{ vault.title }}"</strong>? All folders, deliverables, and sharing tokens will be removed. This cannot be undone.
+    </p>
+
+    <div class="flex items-center justify-end gap-3">
+      <button
+        type="button"
+        onclick="closeDeleteModal()"
+        class="px-4 py-2 rounded-full font-sans text-[14px] font-medium text-[rgba(7,46,29,0.7)] hover:text-[#071a12] transition-colors cursor-pointer"
+      >
+        Cancel
+      </button>
+      <form method="post" action="{% url 'delete_vault' vault.id %}" class="inline">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer"
+        >
+          Yes, delete vault
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT TREE JAVASCRIPT LOGIC -->
+<script>
+const folders = JSON.parse('{{ folders_json|escapejs }}');
+const files = JSON.parse('{{ files_json|escapejs }}');
+let currentFolderId = null;
+
+const breadcrumbsContainer = document.getElementById('breadcrumbsContainer');
+const foldersSection = document.getElementById('foldersSection');
+const foldersList = document.getElementById('foldersList');
+const filesSection = document.getElementById('filesSection');
+const filesList = document.getElementById('filesList');
+const emptyDirectoryNotice = document.getElementById('emptyDirectoryNotice');
+const treeStatsLabel = document.getElementById('treeStatsLabel');
+
+// Preview Drawer Elements
+const filePreviewDrawer = document.getElementById('filePreviewDrawer');
+const filePreviewBackdrop = document.getElementById('filePreviewBackdrop');
+const previewExtBadge = document.getElementById('previewExtBadge');
+const previewFilename = document.getElementById('previewFilename');
+const previewFilesize = document.getElementById('previewFilesize');
+const previewBody = document.getElementById('previewBody');
+const previewFolderLocation = document.getElementById('previewFolderLocation');
+let activePreviewFileId = null;
+
+// Delete Modal Elements
+const deleteVaultModal = document.getElementById('deleteVaultModal');
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+    btn.classList.remove('text-[#0c6d38]', 'border-[#0c6d38]', 'font-semibold');
+    btn.classList.add('text-[rgba(7,46,29,0.6)]', 'border-transparent', 'font-medium');
+  });
+
+  const activePane = document.getElementById(tabId);
+  if (activePane) activePane.classList.remove('hidden');
+
+  if (tabId === 'filesTab') {
+    const btn = document.getElementById('tabBtnFiles');
+    btn.classList.add('text-[#0c6d38]', 'border-[#0c6d38]', 'font-semibold');
+    btn.classList.remove('text-[rgba(7,46,29,0.6)]', 'border-transparent', 'font-medium');
+  } else if (tabId === 'clientLinkTab') {
+    const btn = document.getElementById('tabBtnClientLink');
+    btn.classList.add('text-[#0c6d38]', 'border-[#0c6d38]', 'font-semibold');
+    btn.classList.remove('text-[rgba(7,46,29,0.6)]', 'border-transparent', 'font-medium');
+  }
+}
+
+function copyClientLink() {
+  const input = document.getElementById('clientLinkInput');
+  const btnText = document.getElementById('copyBtnText');
+  const copySvg = document.getElementById('copyIconSvg');
+
+  input.select();
+  navigator.clipboard.writeText(input.value).then(() => {
+    btnText.textContent = 'Copied!';
+    copySvg.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />`;
+    setTimeout(() => {
+      btnText.textContent = 'Copy link';
+      copySvg.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />`;
+    }, 2000);
+  });
+}
+
+function openDeleteModal() {
+  if (deleteVaultModal) deleteVaultModal.classList.remove('hidden');
+}
+
+function closeDeleteModal() {
+  if (deleteVaultModal) deleteVaultModal.classList.add('hidden');
+}
+
+function formatBytes(bytes) {
+  if (!bytes || bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function getFileExtension(filename) {
+  if (!filename) return 'FILE';
+  const parts = filename.split('.');
+  if (parts.length > 1) {
+    return parts.pop().toUpperCase().slice(0, 4);
+  }
+  return 'FILE';
+}
+
+function getFolderStats(folderId) {
+  let count = 0;
+  let size = 0;
+
+  files.filter(f => f.folderId === folderId).forEach(f => {
+    count++;
+    size += f.size || 0;
+  });
+
+  const subfolders = folders.filter(f => f.parentId === folderId);
+  subfolders.forEach(sub => {
+    const subStats = getFolderStats(sub.id);
+    count += subStats.count;
+    size += subStats.size;
+  });
+
+  return { count, size };
+}
+
+function renderBreadcrumbs() {
+  breadcrumbsContainer.innerHTML = '';
+
+  const path = [];
+  let cur = currentFolderId;
+  while (cur) {
+    const found = folders.find(f => f.id === cur);
+    if (found) {
+      path.unshift(found);
+      cur = found.parentId;
+    } else {
+      break;
+    }
+  }
+
+  const rootBtn = document.createElement('button');
+  rootBtn.type = 'button';
+  rootBtn.className = `flex items-center gap-1.5 font-medium transition-colors cursor-pointer ${
+    path.length === 0 ? 'text-[#071a12] font-semibold' : 'text-[rgba(7,46,29,0.55)] hover:text-[#0c6d38]'
+  }`;
+  rootBtn.innerHTML = `
+    <img src="{% static 'icons/folder.svg' %}" class="w-4 h-4 opacity-75" alt="">
+    <span>Vault root</span>
+  `;
+  rootBtn.addEventListener('click', () => {
+    currentFolderId = null;
+    renderTree();
+  });
+  breadcrumbsContainer.appendChild(rootBtn);
+
+  path.forEach((folder, idx) => {
+    const isLast = idx === path.length - 1;
+
+    const sep = document.createElement('span');
+    sep.className = 'text-[rgba(7,46,29,0.3)] font-mono text-xs select-none';
+    sep.textContent = '/';
+    breadcrumbsContainer.appendChild(sep);
+
+    const segmentBtn = document.createElement('button');
+    segmentBtn.type = 'button';
+    segmentBtn.className = `font-medium transition-colors cursor-pointer ${
+      isLast ? 'text-[#071a12] font-semibold' : 'text-[rgba(7,46,29,0.55)] hover:text-[#0c6d38]'
+    }`;
+    segmentBtn.textContent = folder.name;
+    segmentBtn.addEventListener('click', () => {
+      currentFolderId = folder.id;
+      renderTree();
+    });
+    breadcrumbsContainer.appendChild(segmentBtn);
+  });
+}
+
+function renderTree() {
+  renderBreadcrumbs();
+
+  const currentSubfolders = folders.filter(f => f.parentId === currentFolderId);
+  const currentFiles = files.filter(f => f.folderId === currentFolderId);
+
+  // Folders
+  if (currentSubfolders.length > 0) {
+    foldersSection.classList.remove('hidden');
+    foldersList.innerHTML = '';
+
+    currentSubfolders.forEach(folder => {
+      const stats = getFolderStats(folder.id);
+      const itemText = stats.count === 1 ? '1 item' : `${stats.count} items`;
+      const sizeText = formatBytes(stats.size);
+
+      const card = document.createElement('div');
+      card.className = 'folder-item group rounded-[14px] bg-[#f4f7f2]/70 border border-[rgba(7,46,29,0.08)] px-4 py-3.5 flex items-center justify-between hover:bg-[#edf7ef] hover:border-[#6fc384] transition-all cursor-pointer';
+
+      card.innerHTML = `
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-8 h-8 rounded-[8px] bg-white border border-[rgba(12,109,56,0.2)] flex items-center justify-center shrink-0 shadow-2xs group-hover:bg-[#d3ecd8]/60 transition-colors">
+            <img src="{% static 'icons/folder.svg' %}" alt="Folder" class="w-4 h-4 text-[#0c6d38]">
+          </div>
+          <div class="truncate">
+            <p class="font-heading font-bold text-[15px] leading-[20px] text-[#071a12] truncate">${escapeHtml(folder.name)}</p>
+            <p class="font-sans text-[12px] leading-[16px] text-[rgba(7,46,29,0.55)] pt-0.5">${itemText} · ${sizeText}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 flex items-center justify-center text-[rgba(7,46,29,0.4)] group-hover:text-[#0c6d38] group-hover:translate-x-0.5 transition-all">
+            <img src="{% static 'icons/chevron-right.svg' %}" alt="" class="w-3.5 h-3.5">
+          </div>
+        </div>
+      `;
+
+      card.addEventListener('click', () => {
+        currentFolderId = folder.id;
+        renderTree();
+      });
+
+      foldersList.appendChild(card);
+    });
+  } else {
+    foldersSection.classList.add('hidden');
+  }
+
+  // Files
+  if (currentFiles.length > 0) {
+    filesSection.classList.remove('hidden');
+    filesList.innerHTML = '';
+
+    currentFiles.forEach(file => {
+      const ext = getFileExtension(file.name);
+      const card = document.createElement('div');
+      card.id = 'file-item-' + file.id;
+      card.className = 'file-item group rounded-[14px] bg-[#f4f7f2]/70 border border-[rgba(7,46,29,0.08)] px-4 py-3 flex items-center justify-between hover:bg-[#edf7ef] hover:border-[#0c6d38] transition-colors cursor-pointer';
+
+      card.innerHTML = `
+        <div class="flex items-center gap-3.5 min-w-0">
+          <span class="px-2 py-1 rounded-[6px] bg-[#d3ecd8] text-[#0a5530] font-mono font-bold text-[11px] uppercase tracking-wider shrink-0">
+            ${ext}
+          </span>
+          <span class="font-sans font-semibold text-[14px] leading-[20px] text-[#071a12] truncate group-hover:text-[#0c6d38] transition-colors">
+            ${escapeHtml(file.name)}
+          </span>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <span class="font-mono text-[12px] text-[rgba(7,46,29,0.5)]">
+            ${formatBytes(file.size)}
+          </span>
+          <span class="text-xs text-[#0c6d38] opacity-0 group-hover:opacity-100 font-sans font-medium transition-opacity">
+            Preview →
+          </span>
+        </div>
+      `;
+
+      card.addEventListener('click', () => {
+        openFilePreview(file);
+      });
+
+      filesList.appendChild(card);
+    });
+  } else {
+    filesSection.classList.add('hidden');
+  }
+
+  if (currentSubfolders.length === 0 && currentFiles.length === 0) {
+    emptyDirectoryNotice.classList.remove('hidden');
+  } else {
+    emptyDirectoryNotice.classList.add('hidden');
+  }
+
+  updateFooterStats();
+}
+
+function updateFooterStats() {
+  const totalFilesCount = files.length;
+  let totalBytes = 0;
+  files.forEach(f => {
+    totalBytes += (f.size || 0);
+  });
+
+  const fileLabel = totalFilesCount === 1 ? '1 file total' : `${totalFilesCount} files total`;
+  treeStatsLabel.textContent = `${fileLabel} · ${formatBytes(totalBytes)}`;
+}
+
+// File Preview Drawer Logic
+function openFilePreview(file) {
+  const ext = getFileExtension(file.name).toLowerCase();
+  previewExtBadge.textContent = ext.toUpperCase();
+  previewFilename.textContent = file.name;
+  previewFilesize.textContent = formatBytes(file.size);
+
+  // Set Folder Location label in drawer footer
+  if (file.folder) {
+    const parentFolder = folders.find(f => f.id === file.folder);
+    previewFolderLocation.textContent = parentFolder ? `📁 ${parentFolder.name}` : '📁 Vault root';
+  } else {
+    previewFolderLocation.textContent = '📁 Vault root';
+  }
+
+  // Highlight active file card
+  if (activePreviewFileId) {
+    const prevEl = document.getElementById('file-item-' + activePreviewFileId);
+    if (prevEl) {
+      prevEl.classList.remove('ring-2', 'ring-[#0c6d38]', 'bg-[#edf7ef]');
+    }
+  }
+  activePreviewFileId = file.id;
+  const currentEl = document.getElementById('file-item-' + file.id);
+  if (currentEl) {
+    currentEl.classList.add('ring-2', 'ring-[#0c6d38]', 'bg-[#edf7ef]');
+  }
+
+  const imageExts = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
+  const textExts = ['txt', 'md', 'json', 'js', 'py', 'html', 'css', 'csv'];
+  const videoExts = ['mp4', 'webm'];
+  const audioExts = ['mp3', 'wav', 'ogg'];
+
+  previewBody.innerHTML = '';
+
+  if (imageExts.includes(ext)) {
+    // Supported Image
+    const imgContainer = document.createElement('div');
+    imgContainer.className = 'relative max-w-full rounded-[14px] overflow-hidden border border-[rgba(7,46,29,0.1)] shadow-sm bg-slate-900';
+    
+    const imgSrc = file.url || "{% static 'images/demo-preview.png' %}";
+    imgContainer.innerHTML = `
+      <img src="${imgSrc}" alt="${escapeHtml(file.name)}" class="max-h-[50vh] w-auto mx-auto object-contain">
+      <div class="watermark-overlay absolute inset-0 pointer-events-none flex items-center justify-center">
+        <span class="text-[rgba(255,255,255,0.4)] font-mono font-bold text-xs uppercase tracking-[4px] -rotate-12 select-none border border-white/20 px-4 py-2 rounded">
+          VAULTWORK WATERMARKED PREVIEW
+        </span>
+      </div>
+    `;
+    previewBody.appendChild(imgContainer);
+
+  } else if (textExts.includes(ext)) {
+    // Supported Text
+    const textContainer = document.createElement('div');
+    textContainer.className = 'w-full max-h-[50vh] overflow-y-auto bg-white p-5 rounded-[14px] border border-[rgba(7,46,29,0.12)] font-mono text-[13px] leading-[22px] text-[#071a12] whitespace-pre-wrap';
+    textContainer.textContent = `[Preview of ${file.name}]\n\nAutomata Deliverables Manifest\n=================================\nProject: {{ vault.title }}\nClient: {{ vault.client_handle }}\nFilesize: ${formatBytes(file.size)}\nStatus: Escrow Verified\n\nDeliverable files remain encrypted and protected until payment unlock.`;
+    previewBody.appendChild(textContainer);
+
+  } else if (videoExts.includes(ext)) {
+    // Supported Video
+    const videoContainer = document.createElement('div');
+    videoContainer.className = 'w-full max-w-lg';
+    videoContainer.innerHTML = `
+      <video controls class="w-full rounded-[14px] shadow-sm">
+        <source src="${file.url || ''}" type="video/${ext}">
+        Your browser does not support the video tag.
+      </video>
+    `;
+    previewBody.appendChild(videoContainer);
+
+  } else if (audioExts.includes(ext)) {
+    // Supported Audio
+    const audioContainer = document.createElement('div');
+    audioContainer.className = 'w-full max-w-md p-6 bg-white rounded-[16px] shadow-sm border border-[rgba(7,46,29,0.1)] text-center';
+    audioContainer.innerHTML = `
+      <p class="font-heading font-semibold text-[15px] mb-3">${escapeHtml(file.name)}</p>
+      <audio controls class="w-full">
+        <source src="${file.url || ''}" type="audio/${ext}">
+        Your browser does not support the audio tag.
+      </audio>
+    `;
+    previewBody.appendChild(audioContainer);
+
+  } else {
+    // UNSUPPORTED FORMAT
+    const unsupportedCard = document.createElement('div');
+    unsupportedCard.className = 'max-w-md text-center p-8 bg-white rounded-[16px] border border-[rgba(7,46,29,0.12)] shadow-sm';
+    unsupportedCard.innerHTML = `
+      <div class="w-16 h-16 rounded-[14px] bg-[#edf7ef] border border-[#6fc384]/30 flex items-center justify-center mx-auto mb-4">
+        <span class="font-mono font-bold text-[18px] text-[#0a5530] uppercase">${ext}</span>
+      </div>
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 mb-2">
+        Preview Unsupported
+      </span>
+      <h4 class="font-heading font-bold text-[17px] text-[#071a12] mb-1">
+        No preview available for this file type
+      </h4>
+      <p class="font-sans text-[13px] leading-[20px] text-[rgba(7,46,29,0.6)]">
+        Files with extension <strong>.${ext.toUpperCase()}</strong> require specialized software to view.
+        The full original file will be delivered intact in the client ZIP package once payment is unlocked.
+      </p>
+    `;
+    previewBody.appendChild(unsupportedCard);
+  }
+
+  // Slide open the side preview drawer
+  if (filePreviewDrawer) {
+    filePreviewDrawer.classList.remove('translate-x-full');
+  }
+  if (filePreviewBackdrop) {
+    filePreviewBackdrop.classList.remove('opacity-0', 'pointer-events-none');
+    filePreviewBackdrop.classList.add('opacity-100');
+  }
+}
+
+function closePreviewDrawer() {
+  if (filePreviewDrawer) {
+    filePreviewDrawer.classList.add('translate-x-full');
+  }
+  if (filePreviewBackdrop) {
+    filePreviewBackdrop.classList.remove('opacity-100');
+    filePreviewBackdrop.classList.add('opacity-0', 'pointer-events-none');
+  }
+  if (activePreviewFileId) {
+    const prevEl = document.getElementById('file-item-' + activePreviewFileId);
+    if (prevEl) {
+      prevEl.classList.remove('ring-2', 'ring-[#0c6d38]', 'bg-[#edf7ef]');
+    }
+    activePreviewFileId = null;
+  }
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// Close drawer or modals on escape key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closePreviewDrawer();
+    closeDeleteModal();
+  }
+});
+
+// Close delete modal when clicking outside
+if (deleteVaultModal) {
+  deleteVaultModal.addEventListener('click', (e) => {
+    if (e.target === deleteVaultModal) closeDeleteModal();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  renderTree();
+});
+</script>
+{% endblock %}

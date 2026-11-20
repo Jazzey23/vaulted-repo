@@ -1,3 +1,433 @@
-from django.shortcuts import render
+import json
+import os
+from decimal import Decimal
+from django.conf import settings
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.db import transaction, models
+from django.db.models import Sum, Count, Q
+from django.urls import reverse
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+from django.utils import timezone
+from .models import Vault, Folder, File
+from apps.payments.models import Payment
 
-# Create your views here.
+def home(request):
+    return render(request, 'home.html')
+
+@login_required(login_url='login')
+def dashboard(request):
+    user = request.user
+    user_vaults = Vault.objects.filter(creator=user).prefetch_related('files').order_by('-created_at')
+
+    now = timezone.now()
+
+    # 1. Released this month: Succeeded payments or paid/released vaults this month
+    payments_this_month = Payment.objects.filter(
+        vault__creator=user,
+        status='succeeded',
+        paid_at__year=now.year,
+        paid_at__month=now.month
+    )
+    month_released_cents = payments_this_month.aggregate(total=Sum('amount_cents'))['total'] or 0
+
+    vaults_released_month = user_vaults.filter(
+        status__in=['released', 'paid'],
+        updated_at__year=now.year,
+        updated_at__month=now.month
+    ).aggregate(total=Sum('price_cents'))['total'] or 0
+
+    total_released_cents = max(month_released_cents, vaults_released_month)
+    if total_released_cents % 100 == 0:
+        released_str = f"${total_released_cents // 100:,}"
+    else:
+        released_str = f"${total_released_cents / 100:,.2f}"
+
+    released_count = user_vaults.filter(status__in=['released', 'paid']).count()
+    if released_count > 0:
+        released_sub = f"{released_count} vault{'s' if released_count != 1 else ''} unlocked"
+    else:
+        released_sub = "No payouts yet"
+
+    # 2. Held in escrow: Pending or viewed vaults
+    escrow_vaults = user_vaults.filter(status__in=['pending', 'viewed'])
+    escrow_cents = escrow_vaults.aggregate(total=Sum('price_cents'))['total'] or 0
+    escrow_count = escrow_vaults.count()
+    if escrow_cents % 100 == 0:
+        escrow_str = f"${escrow_cents // 100:,}"
+    else:
+        escrow_str = f"${escrow_cents / 100:,.2f}"
+    escrow_sub = f"{escrow_count} vault{'s' if escrow_count != 1 else ''} pending"
+
+    # 3. Client views (7d)
+    total_views = user_vaults.aggregate(total=Sum('views_count'))['total'] or 0
+    views_sub = "across all links" if total_views > 0 else "0 views recorded"
+
+    # 4. Active vaults
+    active_count = user_vaults.exclude(status__in=['released', 'paid']).count()
+    active_sub = "across all clients"
+
+    metrics = {
+        'released_month': released_str,
+        'released_sub': released_sub,
+        'escrow_amount': escrow_str,
+        'escrow_sub': escrow_sub,
+        'views_7d': str(total_views),
+        'views_sub': views_sub,
+        'active_vaults': str(active_count),
+        'active_sub': active_sub,
+    }
+
+    sample_thumbs = [
+        'images/vault-aurora.png',
+        'images/vault-guild.png',
+        'images/vault-chibi.png',
+        'images/vault-album.png',
+        'images/vault-tarot.png',
+    ]
+
+    vaults_list = []
+    for idx, v in enumerate(user_vaults):
+        badge_bg, badge_text = v.badge_styles
+        thumb = sample_thumbs[idx % len(sample_thumbs)]
+        client_link = request.build_absolute_uri(reverse('public_vault', kwargs={'sharing_token': v.sharing_token}))
+        vaults_list.append({
+            'id': str(v.id),
+            'sharing_token': str(v.sharing_token),
+            'client_link': client_link,
+            'title': v.title,
+            'client_handle': v.client_handle or '@private link',
+            'views_count': v.views_count,
+            'files_count': v.files.count() if v.files.count() > 0 else '—',
+            'price_formatted': v.formatted_price,
+            'status': v.status_category,
+            'status_label': v.status_label,
+            'badge_bg': badge_bg,
+            'badge_text': badge_text,
+            'thumbnail': thumb,
+            'created_at': v.created_at,
+        })
+
+    context = {
+        'metrics': metrics,
+        'vaults': vaults_list,
+        'total_vaults_count': user_vaults.count(),
+        'user': user,
+    }
+    return render(request, 'vaults/dashboard.html', context)
+
+
+@login_required(login_url='login')
+def create_vault(request):
+    if request.method == 'GET':
+        return render(request, 'vaults/create_vault.html')
+
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        client_handle = request.POST.get('client_handle', '').strip()
+        price_input = request.POST.get('price', '').strip().replace('$', '').replace(',', '')
+        status = request.POST.get('status', 'pending')
+        description = request.POST.get('description', '').strip()
+
+        if not title:
+            messages.error(request, 'Vault title is required.')
+            return redirect('create_vault')
+
+        try:
+            price_dollars = Decimal(price_input) if price_input else Decimal('0')
+            price_cents = max(0, int(price_dollars * 100))
+        except Exception:
+            price_cents = 0
+
+        if client_handle and not client_handle.startswith('@'):
+            client_handle = f"@{client_handle}"
+
+        valid_statuses = [choice[0] for choice in Vault.STATUS_CHOICES]
+        vault_status = status if status in valid_statuses else 'pending'
+
+        tree_structure_raw = request.POST.get('tree_structure', '[]')
+        files_meta_raw = request.POST.get('files_meta', '[]')
+
+        try:
+            tree_structure = json.loads(tree_structure_raw) if tree_structure_raw else []
+        except Exception:
+            tree_structure = []
+
+        try:
+            files_meta = json.loads(files_meta_raw) if files_meta_raw else []
+        except Exception:
+            files_meta = []
+
+        with transaction.atomic():
+            vault = Vault.objects.create(
+                creator=request.user,
+                title=title,
+                client_handle=client_handle or '@private link',
+                price_cents=price_cents,
+                description=description,
+                status=vault_status,
+                views_count=0
+            )
+
+            folder_db_map = {}
+            uncreated_folders = list(tree_structure)
+            created_in_pass = True
+
+            while uncreated_folders and created_in_pass:
+                created_in_pass = False
+                remaining = []
+                for f_data in uncreated_folders:
+                    fid = str(f_data.get('id'))
+                    fname = f_data.get('name', 'New folder')
+                    pid = f_data.get('parentId')
+
+                    if not pid or str(pid) in ['null', 'root', '']:
+                        folder_obj = Folder.objects.create(
+                            vault=vault,
+                            name=fname,
+                            parent_folder=None
+                        )
+                        folder_db_map[fid] = folder_obj
+                        created_in_pass = True
+                    elif str(pid) in folder_db_map:
+                        parent_obj = folder_db_map[str(pid)]
+                        folder_obj = Folder.objects.create(
+                            vault=vault,
+                            name=fname,
+                            parent_folder=parent_obj
+                        )
+                        folder_db_map[fid] = folder_obj
+                        created_in_pass = True
+                    else:
+                        remaining.append(f_data)
+                uncreated_folders = remaining
+
+            for f_data in uncreated_folders:
+                fid = str(f_data.get('id'))
+                fname = f_data.get('name', 'New folder')
+                folder_obj = Folder.objects.create(
+                    vault=vault,
+                    name=fname,
+                    parent_folder=None
+                )
+                folder_db_map[fid] = folder_obj
+
+            uploaded_files = request.FILES.getlist('uploaded_files') or request.FILES.getlist('files')
+            uploaded_by_name = {f.name: f for f in uploaded_files}
+
+            for meta in files_meta:
+                fname = meta.get('name', '')
+                fsize = meta.get('size', 0)
+                client_folder_id = str(meta.get('folderId')) if meta.get('folderId') else None
+                db_folder = folder_db_map.get(client_folder_id)
+
+                real_file = uploaded_by_name.get(fname)
+                save_path = f"vaults/{vault.id}/{fname}"
+
+                if real_file:
+                    default_storage.save(save_path, ContentFile(real_file.read()))
+                    file_size = real_file.size
+                    file_type = real_file.content_type[:50] if hasattr(real_file, 'content_type') and real_file.content_type else os.path.splitext(fname)[1][1:] or 'file'
+                else:
+                    file_size = fsize
+                    ext = os.path.splitext(fname)[1]
+                    file_type = ext[1:] if ext else 'file'
+
+                File.objects.create(
+                    vault=vault,
+                    folder=db_folder,
+                    original_filename=fname,
+                    file_type=file_type[:50],
+                    storage_path=save_path,
+                    file_size_bytes=file_size,
+                    preview_status='completed'
+                )
+
+        messages.success(request, f"Vault \"{vault.title}\" created successfully!")
+        return redirect('vault_detail', vault_id=vault.id)
+
+    return redirect('dashboard')
+
+
+@login_required(login_url='login')
+def vault_detail(request, vault_id):
+    vault = get_object_or_404(Vault, id=vault_id, creator=request.user)
+    folders_qs = vault.folders.all().select_related('parent_folder')
+    files_qs = vault.files.all().select_related('folder')
+
+    folders_data = [
+        {
+            'id': str(f.id),
+            'name': f.name,
+            'parentId': str(f.parent_folder_id) if f.parent_folder_id else None,
+        }
+        for f in folders_qs
+    ]
+
+    files_data = []
+    for file in files_qs:
+        file_url = None
+        if file.storage_path and default_storage.exists(file.storage_path):
+            file_url = f"{settings.MEDIA_URL}{file.storage_path}"
+        files_data.append({
+            'id': str(file.id),
+            'name': file.original_filename,
+            'size': file.file_size_bytes or 0,
+            'folderId': str(file.folder_id) if file.folder_id else None,
+            'type': file.file_type or '',
+            'url': file_url,
+        })
+
+    total_size = sum(f.file_size_bytes or 0 for f in files_qs)
+    client_link = request.build_absolute_uri(reverse('public_vault', kwargs={'sharing_token': vault.sharing_token}))
+
+    context = {
+        'vault': vault,
+        'client_link': client_link,
+        'folders_json': json.dumps(folders_data),
+        'files_json': json.dumps(files_data),
+        'total_files': files_qs.count(),
+        'total_size': total_size,
+    }
+    return render(request, 'vaults/vault_detail.html', context)
+
+
+@login_required(login_url='login')
+def delete_vault(request, vault_id):
+    vault = get_object_or_404(Vault, id=vault_id, creator=request.user)
+    if request.method == 'POST':
+        title = vault.title
+        # Delete media files from disk
+        for f in vault.files.all():
+            if f.storage_path and default_storage.exists(f.storage_path):
+                try:
+                    default_storage.delete(f.storage_path)
+                except Exception:
+                    pass
+        vault.delete()
+        messages.success(request, f"Vault \"{title}\" has been deleted.")
+        return redirect('dashboard')
+
+    return redirect('vault_detail', vault_id=vault_id)
+
+
+def public_vault_view(request, sharing_token):
+    vault = get_object_or_404(Vault, sharing_token=sharing_token)
+
+    # Increment view counter
+    Vault.objects.filter(id=vault.id).update(views_count=models.F('views_count') + 1)
+    vault.refresh_from_db()
+
+    folders_qs = vault.folders.all().select_related('parent_folder')
+    files_qs = vault.files.all().select_related('folder')
+
+    folders_data = [
+        {
+            'id': str(f.id),
+            'name': f.name,
+            'parentId': str(f.parent_folder_id) if f.parent_folder_id else None,
+        }
+        for f in folders_qs
+    ]
+
+    files_data = []
+    for file in files_qs:
+        file_url = None
+        if file.storage_path and default_storage.exists(file.storage_path):
+            file_url = f"{settings.MEDIA_URL}{file.storage_path}"
+        files_data.append({
+            'id': str(file.id),
+            'name': file.original_filename,
+            'size': file.file_size_bytes or 0,
+            'folderId': str(file.folder_id) if file.folder_id else None,
+            'type': file.file_type or '',
+            'url': file_url,
+        })
+
+    total_size = sum(f.file_size_bytes or 0 for f in files_qs)
+
+    context = {
+        'vault': vault,
+        'folders_json': json.dumps(folders_data),
+        'files_json': json.dumps(files_data),
+        'total_files': files_qs.count(),
+        'total_size': total_size,
+    }
+    return render(request, 'vaults/public_vault.html', context)
+
+
+@login_required(login_url='login')
+def seed_demo_vaults_view(request):
+    """Convenience action to seed initial demo vaults into the user's database account."""
+    if request.method == 'POST':
+        demo_data = [
+            {
+                'title': 'Aurora — Ref Sheet',
+                'client_handle': '@studio.kettle',
+                'price_cents': 48000,
+                'status': 'pending',
+                'views_count': 9,
+                'files': ['aurora_full_ref.png', 'aurora_palette.png', 'aurora_poses.psd', 'aurora_expressions.png'],
+            },
+            {
+                'title': 'Guild Banner Set',
+                'client_handle': '@nyx.games',
+                'price_cents': 125000,
+                'status': 'pending',
+                'views_count': 3,
+                'files': ['banner_hero.png', 'banner_sidebar.png', 'banner_square.png', 'banner_assets.zip'],
+            },
+            {
+                'title': 'Chibi Emote Pack',
+                'client_handle': '@lunacast',
+                'price_cents': 24000,
+                'status': 'viewed',
+                'views_count': 5,
+                'files': ['emote_hype.png', 'emote_gg.png', 'emote_cry.png', 'emote_rage.png'],
+            },
+            {
+                'title': 'Album Cover — v3',
+                'client_handle': '@reverb.fm',
+                'price_cents': 90000,
+                'status': 'paid',
+                'views_count': 14,
+                'files': ['album_art_3000px.png', 'album_art_vinyl.png', 'album_master.psd'],
+            },
+            {
+                'title': 'Tarot Deck (22)',
+                'client_handle': '@private link',
+                'price_cents': 160000,
+                'status': 'draft',
+                'views_count': 0,
+                'files': [],
+            },
+        ]
+        created_count = 0
+        for item in demo_data:
+            vault, created = Vault.objects.get_or_create(
+                creator=request.user,
+                title=item['title'],
+                defaults={
+                    'client_handle': item['client_handle'],
+                    'price_cents': item['price_cents'],
+                    'status': item['status'],
+                    'views_count': item['views_count'],
+                    'description': f"Deliverables for {item['client_handle']}",
+                }
+            )
+            if created:
+                created_count += 1
+                for fname in item['files']:
+                    File.objects.create(
+                        vault=vault,
+                        original_filename=fname,
+                        file_type='image/png' if fname.endswith('.png') else 'application/octet-stream',
+                        storage_path=f"vaults/{vault.id}/{fname}",
+                        file_size_bytes=1024 * 1024 * 5,
+                        preview_status='completed'
+                    )
+
+        messages.success(request, f"Loaded {created_count} demo vaults into your database!")
+    return redirect('dashboard')
