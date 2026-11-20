@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard — Vaultwork{% endblock %}
+
+{% block extra_head %}
+<style>
+  .vault-row {
+    transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+  }
+  .vault-row.hidden-row {
+    display: none;
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-[#f4f7f2] text-[#071a12]">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 backdrop-blur-[12px] bg-[rgba(244,247,242,0.85)] border-b border-[rgba(7,46,29,0.1)]">
+    <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between gap-4">
+      <!-- Logo / Brand -->
+      <a href="{% url 'home' %}" class="flex items-center gap-[10px] group shrink-0">
+        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
+          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
+        </div>
+        <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#071a12]">
+          Vaultwork
+        </span>
+      </a>
+
+      <!-- Creator Avatar & Controls -->
+      <div class="flex items-center gap-3">
+        <!-- Creator Avatar -->
+        <a href="{% url 'dashboard' %}" class="relative w-[36px] h-[36px] rounded-full overflow-hidden shrink-0 border border-[rgba(7,46,29,0.15)] ring-2 ring-transparent hover:ring-[#0c6d38]/30 transition-all" title="{{ user.profile.display_name|default:user.email }}">
+          <img src="{% static 'images/remy-avatar.png' %}" alt="{{ user.profile.display_name|default:'Creator' }}" class="w-full h-full object-cover">
+        </a>
+
+        <!-- Logout / External Link -->
+        <a href="{% url 'logout' %}" title="Log out" class="w-[32px] h-[32px] rounded-full flex items-center justify-center text-[rgba(7,46,29,0.6)] hover:text-[#0c6d38] hover:bg-[rgba(7,46,29,0.06)] transition-all">
+          <img src="{% static 'icons/external-link.svg' %}" alt="Log out" class="w-[18px] h-[18px]">
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DASHBOARD CONTENT -->
+  <main class="flex-grow">
+    <div class="max-w-[1024px] mx-auto px-5 py-8">
+
+      <!-- FLASH MESSAGES -->
+      {% if messages %}
+        <div class="mb-6 space-y-2">
+          {% for message in messages %}
+            <div class="px-4 py-3 rounded-[12px] text-[14px] font-sans flex items-center justify-between {% if message.tags == 'error' %}bg-rose-50 text-rose-800 border border-rose-200{% else %}bg-[#edf7ef] text-[#0a5530] border border-[#6fc384]/40{% endif %}">
+              <span>{{ message }}</span>
+              <button type="button" onclick="this.parentElement.remove()" class="text-xs font-semibold uppercase hover:underline opacity-70">Dismiss</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <!-- TITLE ROW -->
+      <div class="flex items-end justify-between">
+        <div>
+          <h1 class="font-heading font-bold text-[24px] leading-[32px] tracking-[-0.6px] text-[#071a12]">
+            Vaults
+          </h1>
+          <p class="font-sans font-normal text-[14px] leading-[20px] text-[rgba(7,46,29,0.55)] pt-1">
+            Welcome back, {{ user.profile.display_name|default:user.first_name|default:'Remy' }}.
+          </p>
+        </div>
+
+        <!-- New Vault CTA -->
+        <a
+          href="{% url 'create_vault' %}"
+          id="newVaultButton"
+          class="bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] font-sans font-semibold text-[14px] leading-[20px] px-4 py-[10px] rounded-full flex items-center gap-2 shadow-[0px_1px_2px_rgba(7,46,29,0.15)] hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+        >
+          <img src="{% static 'icons/plus-white.svg' %}" alt="" class="w-[15px] h-[15px]">
+          <span>New vault</span>
+        </a>
+      </div>
+
+      <!-- 4 METRIC CARDS GRID -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6">
+        <!-- Released this month -->
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[16px] p-5 shadow-[0px_1px_2px_rgba(7,46,29,0.04)]">
+          <p class="font-mono text-[11px] font-normal leading-[16.5px] uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)]">
+            Released this month
+          </p>
+          <p class="font-heading font-bold text-[30px] leading-[36px] text-[#071a12] pt-2">
+            {{ metrics.released_month }}
+          </p>
+          <p class="font-sans font-medium text-[12px] leading-[16px] text-[#128a45] pt-1 flex items-center gap-1">
+            {{ metrics.released_sub }}
+          </p>
+        </div>
+
+        <!-- Held in escrow -->
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[16px] p-5 shadow-[0px_1px_2px_rgba(7,46,29,0.04)]">
+          <p class="font-mono text-[11px] font-normal leading-[16.5px] uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)]">
+            Held in escrow
+          </p>
+          <p class="font-heading font-bold text-[30px] leading-[36px] text-[#071a12] pt-2">
+            {{ metrics.escrow_amount }}
+          </p>
+          <p class="font-sans font-medium text-[12px] leading-[16px] text-[rgba(7,46,29,0.5)] pt-1">
+            {{ metrics.escrow_sub }}
+          </p>
+        </div>
+
+        <!-- Client views (7d) -->
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[16px] p-5 shadow-[0px_1px_2px_rgba(7,46,29,0.04)]">
+          <p class="font-mono text-[11px] font-normal leading-[16.5px] uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)]">
+            Client views (7d)
+          </p>
+          <p class="font-heading font-bold text-[30px] leading-[36px] text-[#071a12] pt-2">
+            {{ metrics.views_7d }}
+          </p>
+          <p class="font-sans font-medium text-[12px] leading-[16px] text-[#128a45] pt-1 flex items-center gap-1">
+            {{ metrics.views_sub }}
+          </p>
+        </div>
+
+        <!-- Active vaults -->
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[16px] p-5 shadow-[0px_1px_2px_rgba(7,46,29,0.04)]">
+          <p class="font-mono text-[11px] font-normal leading-[16.5px] uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)]">
+            Active vaults
+          </p>
+          <p class="font-heading font-bold text-[30px] leading-[36px] text-[#071a12] pt-2">
+            {{ metrics.active_vaults }}
+          </p>
+          <p class="font-sans font-medium text-[12px] leading-[16px] text-[rgba(7,46,29,0.5)] pt-1">
+            {{ metrics.active_sub }}
+          </p>
+        </div>
+      </div>
+
+      <!-- DRAG & DROP UPLOAD ZONE -->
+      <div class="pt-6">
+        <a
+          href="{% url 'create_vault' %}"
+          id="dropzone"
+          class="bg-[rgba(237,247,239,0.5)] border-2 border-[#6fc384] border-dashed rounded-[16px] px-6 py-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[rgba(237,247,239,0.85)] hover:border-[#0c6d38] transition-all group block"
+        >
+          <div class="w-[48px] h-[48px] rounded-[16px] bg-[#0c6d38] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform mx-auto">
+            <img src="{% static 'icons/upload-cloud.svg' %}" alt="Upload" class="w-[22px] h-[22px]">
+          </div>
+
+          <p class="font-heading font-bold text-[18px] leading-[28px] text-[#071a12] pt-3">
+            Drop deliverables to start a new vault
+          </p>
+
+          <p class="font-sans font-normal text-[14px] leading-[20px] text-[rgba(7,46,29,0.55)] pt-1">
+            PNG, JPG, PSD or ZIP up to 50 GB · previews auto-watermark on upload
+          </p>
+
+          <div class="pt-4">
+            <span class="inline-block bg-[#fbfdf9] border border-[rgba(12,109,56,0.4)] group-hover:border-[#0c6d38] text-[#0a5530] font-sans font-semibold text-[14px] leading-[20px] px-5 py-2 rounded-full shadow-sm transition-all">
+              Browse files
+            </span>
+          </div>
+        </a>
+      </div>
+
+      <!-- YOUR VAULTS TABLE SECTION -->
+      <div class="pt-8">
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[16px] overflow-hidden shadow-[0px_1px_2px_rgba(7,46,29,0.04)]">
+          
+          <!-- Card Header & Filter Controls -->
+          <div class="border-b border-[rgba(7,46,29,0.08)] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <h2 class="font-heading font-bold text-[18px] leading-[28px] text-[#071a12]">
+                Your vaults
+              </h2>
+              <span class="px-2 py-0.5 rounded-full text-[12px] font-mono bg-[#edf7ef] text-[#0c6d38] font-semibold">
+                {{ total_vaults_count }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <!-- Search bar inside Your vaults -->
+              <div class="bg-[#f4f7f2] border border-[rgba(7,46,29,0.12)] rounded-full px-[14px] py-[6px] flex items-center gap-[8px] focus-within:border-[#0c6d38] focus-within:bg-[#fbfdf9] focus-within:shadow-sm transition-all">
+                <img src="{% static 'icons/search.svg' %}" alt="Search" class="w-[14px] h-[14px] shrink-0 opacity-60">
+                <input
+                  id="vaultSearchInput"
+                  type="text"
+                  placeholder="Search vaults…"
+                  class="bg-transparent border-none outline-none text-[13px] font-sans text-[#071a12] placeholder-[rgba(7,46,29,0.4)] w-[140px] sm:w-[170px] focus:w-[210px] transition-all"
+                  autocomplete="off"
+                >
+              </div>
+
+              <!-- Filter Tabs -->
+              <div id="statusTabs" class="bg-[#f4f7f2] p-1 rounded-full flex gap-1">
+                <button
+                  type="button"
+                  data-filter="all"
+                  class="tab-btn px-4 py-[6px] rounded-full font-sans font-medium text-[14px] leading-[20px] bg-[#0c6d38] text-[#fbfdf9] shadow-sm transition-all"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  data-filter="awaiting"
+                  class="tab-btn px-4 py-[6px] rounded-full font-sans font-medium text-[14px] leading-[20px] text-[rgba(7,46,29,0.6)] hover:text-[#071a12] transition-all"
+                >
+                  Awaiting
+                </button>
+                <button
+                  type="button"
+                  data-filter="released"
+                  class="tab-btn px-4 py-[6px] rounded-full font-sans font-medium text-[14px] leading-[20px] text-[rgba(7,46,29,0.6)] hover:text-[#071a12] transition-all"
+                >
+                  Released
+                </button>
+                <button
+                  type="button"
+                  data-filter="drafts"
+                  class="tab-btn px-4 py-[6px] rounded-full font-sans font-medium text-[14px] leading-[20px] text-[rgba(7,46,29,0.6)] hover:text-[#071a12] transition-all"
+                >
+                  Drafts
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table Container -->
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[740px] text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[rgba(7,46,29,0.08)]">
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[36%]">
+                    Vault
+                  </th>
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[20%]">
+                    Client
+                  </th>
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[10%]">
+                    Views
+                  </th>
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[10%]">
+                    Files
+                  </th>
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[12%]">
+                    Price
+                  </th>
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[12%]">
+                    Status
+                  </th>
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[6%] text-right">
+                    <span class="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="vaultsTableBody">
+                {% for vault in vaults %}
+                <tr
+                  class="vault-row border-t border-[rgba(7,46,29,0.08)] hover:bg-[#f4f7f2]/50 transition-colors"
+                  data-status="{{ vault.status }}"
+                  data-title="{{ vault.title|lower }}"
+                  data-client="{{ vault.client_handle|lower }}"
+                >
+                  <!-- Vault title + thumbnail -->
+                  <td class="px-5 py-3">
+                    <a href="{% url 'vault_detail' vault.id %}" class="flex items-center gap-3 group/link hover:opacity-85 transition-opacity">
+                      <div class="w-[36px] h-[36px] rounded-[8px] overflow-hidden shrink-0 border border-[rgba(7,46,29,0.08)] bg-slate-100">
+                        <img src="{% static vault.thumbnail %}" alt="{{ vault.title }}" class="w-full h-full object-cover filter blur-[1px]">
+                      </div>
+                      <span class="font-sans font-semibold text-[14px] leading-[20px] text-[#071a12] group-hover/link:text-[#0c6d38] truncate max-w-[200px] sm:max-w-[240px] transition-colors">
+                        {{ vault.title }}
+                      </span>
+                    </a>
+                  </td>
+
+                  <!-- Client -->
+                  <td class="px-5 py-3">
+                    <span class="font-mono text-[12px] leading-[16px] text-[rgba(7,46,29,0.6)]">
+                      {{ vault.client_handle }}
+                    </span>
+                  </td>
+
+                  <!-- Views -->
+                  <td class="px-5 py-3">
+                    <span class="font-sans font-normal text-[14px] leading-[20px] text-[rgba(7,46,29,0.7)]">
+                      {{ vault.views_count }}
+                    </span>
+                  </td>
+
+                  <!-- Files -->
+                  <td class="px-5 py-3">
+                    <span class="font-sans font-normal text-[14px] leading-[20px] text-[rgba(7,46,29,0.7)]">
+                      {{ vault.files_count }}
+                    </span>
+                  </td>
+
+                  <!-- Price -->
+                  <td class="px-5 py-3">
+                    <span class="font-sans font-semibold text-[14px] leading-[20px] text-[#0a4127]">
+                      {{ vault.price_formatted }}
+                    </span>
+                  </td>
+
+                  <!-- Status badge -->
+                  <td class="px-5 py-3">
+                    <span class="inline-flex items-center px-[10px] py-[4px] rounded-full font-sans font-semibold text-[12px] leading-[16px] {{ vault.badge_bg }} {{ vault.badge_text }}">
+                      {{ vault.status_label }}
+                    </span>
+                  </td>
+
+                  <!-- Action button (3-dots dropdown) -->
+                  <td class="px-5 py-3 text-right">
+                    <div class="relative inline-block text-left dropdown-container">
+                      <button
+                        type="button"
+                        onclick="toggleDropdown(event, 'dropdown-{{ vault.id }}')"
+                        class="w-[30px] h-[30px] rounded-[8px] inline-flex items-center justify-center text-[rgba(7,46,29,0.6)] hover:text-[#071a12] hover:bg-[rgba(7,46,29,0.06)] transition-all cursor-pointer"
+                        title="Vault options"
+                      >
+                        <img src="{% static 'icons/more-horizontal.svg' %}" alt="Actions" class="w-[18px] h-[18px]">
+                      </button>
+
+                      <!-- Dropdown Menu -->
+                      <div
+                        id="dropdown-{{ vault.id }}"
+                        class="vault-dropdown hidden absolute right-0 mt-1 w-48 rounded-[14px] bg-white border border-[rgba(7,46,29,0.12)] shadow-xl py-1.5 z-30 animate-in fade-in zoom-in-95 duration-100"
+                      >
+                        <a
+                          href="{% url 'vault_detail' vault.id %}"
+                          class="flex items-center gap-2 px-3.5 py-2 text-[13px] font-sans font-medium text-[#071a12] hover:bg-[#edf7ef] hover:text-[#0c6d38] transition-colors"
+                        >
+                          <svg class="w-4 h-4 text-[rgba(7,46,29,0.5)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                          <span>View Vault</span>
+                        </a>
+
+                        <button
+                          type="button"
+                          onclick="copyLinkToClipboard('{{ vault.client_link }}', this)"
+                          class="w-full text-left flex items-center gap-2 px-3.5 py-2 text-[13px] font-sans font-medium text-[#071a12] hover:bg-[#edf7ef] hover:text-[#0c6d38] transition-colors cursor-pointer"
+                        >
+                          <svg class="w-4 h-4 text-[rgba(7,46,29,0.5)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                          </svg>
+                          <span>Copy Client Link</span>
+                        </button>
+
+                        <div class="border-t border-[rgba(7,46,29,0.08)] my-1"></div>
+
+                        <button
+                          type="button"
+                          onclick="confirmDeleteVault('{{ vault.id }}', '{{ vault.title|escapejs }}')"
+                          class="w-full text-left flex items-center gap-2 px-3.5 py-2 text-[13px] font-sans font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                          <span>Delete Vault</span>
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr id="noVaultsRow">
+                  <td colspan="7" class="px-5 py-12 text-center text-[rgba(7,46,29,0.6)]">
+                    <div class="flex flex-col items-center justify-center max-w-sm mx-auto">
+                      <div class="w-[48px] h-[48px] rounded-full bg-[#edf7ef] flex items-center justify-center mb-3">
+                        <img src="{% static 'icons/nav-logo.svg' %}" alt="" class="w-5 h-5 opacity-70">
+                      </div>
+                      <p class="font-heading font-semibold text-[17px] text-[#071a12]">No vaults in your database yet</p>
+                      <p class="font-sans text-[14px] text-[rgba(7,46,29,0.6)] pt-1 text-center">
+                        Drop deliverables above to create your first vault, or click below to load demo vaults.
+                      </p>
+                      <div class="flex items-center gap-3 mt-4">
+                        <a
+                          href="{% url 'create_vault' %}"
+                          class="bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] font-sans font-semibold text-[13px] px-4 py-2 rounded-full shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5"
+                        >
+                          + Create first vault
+                        </a>
+                        <form method="post" action="{% url 'seed_demo_vaults' %}" class="inline">
+                          {% csrf_token %}
+                          <button
+                            type="submit"
+                            class="bg-[#fbfdf9] border border-[rgba(12,109,56,0.4)] text-[#0a5530] font-sans font-semibold text-[13px] px-4 py-2 rounded-full hover:bg-white transition-all cursor-pointer shadow-sm"
+                          >
+                            Load demo vaults
+                          </button>
+                        </form>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+
+                <!-- No match search row -->
+                <tr id="noMatchRow" class="hidden">
+                  <td colspan="7" class="px-5 py-12 text-center text-[rgba(7,46,29,0.6)]">
+                    <div class="flex flex-col items-center justify-center">
+                      <p class="font-heading font-semibold text-[16px] text-[#071a12]">No matching vaults</p>
+                      <p class="font-sans text-[14px] text-[rgba(7,46,29,0.55)] pt-1">Try searching with different keywords.</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- CREATE VAULT MODAL -->
+<div id="createVaultModal" class="fixed inset-0 z-50 hidden bg-[rgba(7,26,18,0.5)] backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] shadow-2xl max-w-lg w-full p-6 relative animate-in fade-in zoom-in-95 duration-150">
+    <!-- Close button -->
+    <button
+      type="button"
+      onclick="closeCreateModal()"
+      class="absolute top-5 right-5 text-[rgba(7,46,29,0.5)] hover:text-[#071a12] w-8 h-8 rounded-full flex items-center justify-center hover:bg-[rgba(7,46,29,0.06)] transition-all cursor-pointer"
+    >
+      ✕
+    </button>
+
+    <div class="mb-5">
+      <h3 class="font-heading font-bold text-[20px] text-[#071a12]">Create a new vault</h3>
+      <p class="font-sans text-[14px] text-[rgba(7,46,29,0.6)] pt-0.5">Deliver work with escrow protection. Files unlock automatically upon payment.</p>
+    </div>
+
+    <form method="post" action="{% url 'create_vault' %}" enctype="multipart/form-data" class="space-y-4">
+      {% csrf_token %}
+
+      <div>
+        <label for="modalTitle" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+          Vault Title *
+        </label>
+        <input
+          type="text"
+          name="title"
+          id="modalTitle"
+          required
+          placeholder="e.g. Brand Identity Pack"
+          class="w-full px-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
+        >
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="modalClient" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+            Client Handle / Name
+          </label>
+          <input
+            type="text"
+            name="client_handle"
+            id="modalClient"
+            placeholder="@studio.kettle"
+            class="w-full px-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
+          >
+        </div>
+
+        <div>
+          <label for="modalPrice" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+            Price (USD)
+          </label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-2.5 text-[14px] text-[rgba(7,46,29,0.5)]">$</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              name="price"
+              id="modalPrice"
+              placeholder="480.00"
+              class="w-full pl-7 pr-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
+            >
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="modalStatus" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+            Status
+          </label>
+          <select
+            name="status"
+            id="modalStatus"
+            class="w-full px-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all cursor-pointer"
+          >
+            <option value="pending" selected>Awaiting payment (Pending)</option>
+            <option value="draft">Draft</option>
+            <option value="viewed">Viewed by client</option>
+            <option value="paid">Paid</option>
+            <option value="released">Released</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="modalFiles" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+            Deliverable Files
+          </label>
+          <input
+            type="file"
+            name="files"
+            id="modalFiles"
+            multiple
+            class="w-full text-[12px] text-[rgba(7,46,29,0.7)] file:mr-2 file:py-2 file:px-3 file:rounded-full file:border-0 file:text-[12px] file:font-semibold file:bg-[#edf7ef] file:text-[#0c6d38] hover:file:bg-[#d3ecd8] cursor-pointer"
+          >
+        </div>
+      </div>
+
+      <div>
+        <label for="modalDesc" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+          Deliverable Notes (Optional)
+        </label>
+        <textarea
+          name="description"
+          id="modalDesc"
+          rows="2"
+          placeholder="Brief description of the delivered files..."
+          class="w-full px-3.5 py-2 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[13px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
+        ></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-3">
+        <button
+          type="button"
+          onclick="closeCreateModal()"
+          class="px-4 py-2 rounded-full font-sans font-medium text-[14px] text-[rgba(7,46,29,0.7)] hover:text-[#071a12] hover:bg-[rgba(7,46,29,0.05)] transition-all cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] shadow-sm transition-all cursor-pointer"
+        >
+          Save to Database
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CLIENT INTERACTIONS JAVASCRIPT -->
+<script>
+function openCreateModal(prefillTitle = '') {
+  const modal = document.getElementById('createVaultModal');
+  const titleInput = document.getElementById('modalTitle');
+  if (modal) {
+    modal.classList.remove('hidden');
+    if (titleInput) {
+      if (prefillTitle) titleInput.value = prefillTitle;
+      titleInput.focus();
+    }
+  }
+}
+
+function closeCreateModal() {
+  const modal = document.getElementById('createVaultModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const tabs = document.querySelectorAll('#statusTabs .tab-btn');
+  const rows = document.querySelectorAll('.vault-row');
+  const searchInput = document.getElementById('vaultSearchInput');
+  const noMatchRow = document.getElementById('noMatchRow');
+  const dropzone = document.getElementById('dropzone');
+  const newVaultButton = document.getElementById('newVaultButton');
+  const modalFileInput = document.getElementById('modalFiles');
+  const modal = document.getElementById('createVaultModal');
+
+  let activeFilter = 'all';
+  let searchTerm = '';
+
+  // Tab Filtering
+  tabs.forEach(tab => {
+    tab.addEventListener('click', function() {
+      tabs.forEach(t => {
+        t.classList.remove('bg-[#0c6d38]', 'text-[#fbfdf9]', 'shadow-sm');
+        t.classList.add('text-[rgba(7,46,29,0.6)]');
+      });
+      this.classList.remove('text-[rgba(7,46,29,0.6)]');
+      this.classList.add('bg-[#0c6d38]', 'text-[#fbfdf9]', 'shadow-sm');
+
+      activeFilter = this.getAttribute('data-filter');
+      filterVaults();
+    });
+  });
+
+  // Search Filtering
+  if (searchInput) {
+    searchInput.addEventListener('input', function(e) {
+      searchTerm = e.target.value.trim().toLowerCase();
+      filterVaults();
+    });
+  }
+
+  function filterVaults() {
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+      const rowStatus = row.getAttribute('data-status');
+      const rowTitle = row.getAttribute('data-title') || '';
+      const rowClient = row.getAttribute('data-client') || '';
+
+      const matchesStatus = (activeFilter === 'all') || (rowStatus === activeFilter);
+      const matchesSearch = !searchTerm || rowTitle.includes(searchTerm) || rowClient.includes(searchTerm);
+
+      if (matchesStatus && matchesSearch) {
+        row.classList.remove('hidden-row');
+        visibleCount++;
+      } else {
+        row.classList.add('hidden-row');
+      }
+    });
+
+    if (noMatchRow) {
+      if (visibleCount === 0 && rows.length > 0) {
+        noMatchRow.classList.remove('hidden');
+      } else {
+        noMatchRow.classList.add('hidden');
+      }
+    }
+  }
+
+  // Open modal on "New vault" click
+  if (newVaultButton) {
+    newVaultButton.addEventListener('click', function() {
+      openCreateModal();
+    });
+  }
+
+  // Dropzone Interaction
+  if (dropzone) {
+    dropzone.addEventListener('click', function() {
+      openCreateModal();
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('bg-[rgba(237,247,239,0.95)]', 'border-[#0c6d38]');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('bg-[rgba(237,247,239,0.95)]', 'border-[#0c6d38]');
+      }, false);
+    });
+
+    dropzone.addEventListener('drop', function(e) {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files.length > 0) {
+        const firstFileName = files[0].name.replace(/\.[^/.]+$/, "");
+        const formattedTitle = firstFileName.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        openCreateModal(formattedTitle);
+        if (modalFileInput) {
+          modalFileInput.files = files;
+        }
+      }
+    });
+  }
+
+  // Close modal on escape key
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      if (modal && !modal.classList.contains('hidden')) closeCreateModal();
+      closeDashDeleteModal();
+      document.querySelectorAll('.vault-dropdown').forEach(d => d.classList.add('hidden'));
+    }
+  });
+
+  // Close modal when clicking outside
+  if (modal) {
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) {
+        closeCreateModal();
+      }
+    });
+  }
+});
+
+// Dropdown Toggle
+function toggleDropdown(event, dropdownId) {
+  event.stopPropagation();
+  const dropdown = document.getElementById(dropdownId);
+  const isHidden = dropdown.classList.contains('hidden');
+  document.querySelectorAll('.vault-dropdown').forEach(d => d.classList.add('hidden'));
+  if (isHidden) {
+    dropdown.classList.remove('hidden');
+  }
+}
+
+// Global click to close dropdowns
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.dropdown-container')) {
+    document.querySelectorAll('.vault-dropdown').forEach(d => d.classList.add('hidden'));
+  }
+});
+
+// Copy link to clipboard
+function copyLinkToClipboard(url, btnElement) {
+  navigator.clipboard.writeText(url).then(() => {
+    const originalText = btnElement.innerHTML;
+    btnElement.innerHTML = `
+      <svg class="w-4 h-4 text-[#0c6d38]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+      </svg>
+      <span class="text-[#0c6d38] font-bold">Copied!</span>
+    `;
+    setTimeout(() => {
+      btnElement.innerHTML = originalText;
+      document.querySelectorAll('.vault-dropdown').forEach(d => d.classList.add('hidden'));
+    }, 1500);
+  });
+}
+
+// Dashboard Delete Modal
+function confirmDeleteVault(vaultId, vaultTitle) {
+  document.querySelectorAll('.vault-dropdown').forEach(d => d.classList.add('hidden'));
+  const modal = document.getElementById('dashDeleteModal');
+  const titleSpan = document.getElementById('dashDeleteVaultTitle');
+  const form = document.getElementById('dashDeleteVaultForm');
+
+  if (titleSpan) titleSpan.textContent = `"${vaultTitle}"`;
+  if (form) form.action = `/vaults/${vaultId}/delete/`;
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeDashDeleteModal() {
+  const modal = document.getElementById('dashDeleteModal');
+  if (modal) modal.classList.add('hidden');
+}
+</script>
+
+<!-- DASHBOARD DELETE VAULT MODAL -->
+<div id="dashDeleteModal" class="fixed inset-0 z-50 hidden bg-[rgba(7,26,18,0.6)] backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.15)] rounded-[20px] shadow-2xl max-w-md w-full p-6 relative">
+    <div class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center mb-4 text-rose-600">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+    </div>
+
+    <h3 class="font-heading font-bold text-[20px] text-[#071a12] mb-1">Delete this vault?</h3>
+    <p class="font-sans text-[14px] leading-[20px] text-[rgba(7,46,29,0.65)] mb-6">
+      Are you sure you want to permanently delete <strong id="dashDeleteVaultTitle" class="text-[#071a12]">this vault</strong>? All folders, deliverables, and client links will be removed. This cannot be undone.
+    </p>
+
+    <div class="flex items-center justify-end gap-3">
+      <button
+        type="button"
+        onclick="closeDashDeleteModal()"
+        class="px-4 py-2 rounded-full font-sans text-[14px] font-medium text-[rgba(7,46,29,0.7)] hover:text-[#071a12] transition-colors cursor-pointer"
+      >
+        Cancel
+      </button>
+      <form id="dashDeleteVaultForm" method="post" action="" class="inline">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer"
+        >
+          Yes, delete vault
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
