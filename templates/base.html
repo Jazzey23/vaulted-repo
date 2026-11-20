@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Vaultwork{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#0c6d38',
+              dark: '#071a12',
+              medium: '#0a4127',
+              deep: '#0a5530',
+              accent: '#128a45',
+              light: '#35a95f',
+              muted: '#6fc384',
+              surface: '#d3ecd8',
+              bg: '#edf7ef',
+              pale: '#f4f7f2',
+              cream: '#fbfdf9',
+              section: '#072e1d',
+            },
+          },
+          fontFamily: {
+            heading: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-brand-cream text-brand-dark antialiased">
+  {% block body %}{% endblock %}
+</body>
+</html>
