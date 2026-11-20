@@ -1,0 +1,919 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Vaultwork — Deliver the work. Unlock on payment.{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-[#fbfdf9] text-[#071a12]">
+
+  <!-- NAV -->
+  <header class="sticky top-0 z-50 bg-[#fbfdf9]/90 backdrop-blur-md border-b border-[rgba(7,46,29,0.08)]">
+    <div class="max-w-[1152px] mx-auto px-5 h-[64px] flex items-center justify-between">
+      <!-- Logo -->
+      <a href="/" class="flex items-center gap-[10px] group">
+        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
+          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
+        </div>
+        <span class="font-heading font-bold text-[19px] tracking-[-0.475px] text-[#071a12]">
+          Vaultwork
+        </span>
+      </a>
+
+      <!-- Navigation links -->
+      <nav class="hidden md:flex items-center gap-[4px]">
+        <a href="#how-it-works" class="px-[14px] py-[8px] rounded-full text-[14px] font-medium text-[rgba(7,46,29,0.7)] hover:text-[#0a4127] hover:bg-[rgba(7,46,29,0.05)] transition-colors">
+          How it works
+        </a>
+        <a href="#demo" class="px-[14px] py-[8px] rounded-full text-[14px] font-medium text-[rgba(7,46,29,0.7)] hover:text-[#0a4127] hover:bg-[rgba(7,46,29,0.05)] transition-colors">
+          Live demo
+        </a>
+        <a href="#dashboard" class="px-[14px] py-[8px] rounded-full text-[14px] font-medium text-[rgba(7,46,29,0.7)] hover:text-[#0a4127] hover:bg-[rgba(7,46,29,0.05)] transition-colors">
+          Dashboard
+        </a>
+        <a href="#pricing" class="px-[14px] py-[8px] rounded-full text-[14px] font-medium text-[rgba(7,46,29,0.7)] hover:text-[#0a4127] hover:bg-[rgba(7,46,29,0.05)] transition-colors">
+          Pricing
+        </a>
+      </nav>
+
+      <!-- Auth CTAs -->
+      <div class="flex items-center gap-[8px]">
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}" class="px-[14px] py-[8px] rounded-full text-[14px] font-semibold text-[#0a4127] hover:bg-[rgba(7,46,29,0.05)] transition-colors">
+            Your Dashboard
+          </a>
+          <span class="text-[14px] font-medium text-[#0a4127] px-2 truncate max-w-[160px]" title="{{ user.email }}">
+            {{ user.profile.display_name|default:user.email }}
+          </span>
+          <a href="{% url 'logout' %}" class="px-[14px] py-[8px] rounded-full text-[14px] font-semibold text-[#0a4127] hover:bg-[rgba(7,46,29,0.05)] transition-colors">
+            Log out
+          </a>
+        {% else %}
+          <a href="{% url 'login' %}" class="px-[16px] py-[8px] rounded-full text-[14px] font-semibold text-[#0a4127] hover:bg-[rgba(7,46,29,0.05)] transition-colors">
+            Log in
+          </a>
+          <a href="{% url 'register' %}" class="bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] px-[16px] py-[8px] rounded-full text-[14px] font-semibold shadow-[0px_1px_2px_rgba(7,46,29,0.15)] transition-all">
+            Start a vault
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-grow">
+
+    <!-- HERO SECTION -->
+    <section class="relative overflow-hidden pt-[64px] pb-[80px] lg:pt-[96px] lg:pb-[96px]">
+      <div class="max-w-[1152px] mx-auto px-5">
+        <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-12 items-center">
+          
+          <!-- Left Column: Copy & CTAs -->
+          <div class="flex flex-col items-start max-w-[560px]">
+            <!-- Badge -->
+            <div class="inline-flex items-center gap-2 px-3 py-[6px] rounded-full bg-[#fbfdf9] border border-[rgba(12,109,56,0.2)] shadow-sm">
+              <span class="w-[6px] h-[6px] rounded-full bg-[#35a95f]"></span>
+              <span class="text-[12px] font-medium text-[#0a5530]">Get paid before you hand over the files</span>
+            </div>
+
+            <!-- Main Heading -->
+            <h1 class="mt-5 font-heading font-extrabold text-[44px] sm:text-[56px] lg:text-[70px] leading-[1.02] tracking-[-1.76px] text-[#071a12]">
+              Deliver the work.<br>
+              <span class="text-[#0c6d38]">Unlock on payment.</span>
+            </h1>
+
+            <!-- Description -->
+            <p class="mt-5 text-[17px] sm:text-[18px] leading-[29px] text-[rgba(7,46,29,0.7)]">
+              Vaultwork locks your finished commissions behind a watermarked preview. Clients see exactly what they’re buying — the full-resolution files release the instant payment clears. No more chasing invoices.
+            </p>
+
+            <!-- CTA Buttons -->
+            <div class="mt-8 flex flex-wrap items-center gap-3">
+              <a href="#demo" class="bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] font-semibold text-[14px] px-6 py-[14px] rounded-full shadow-[0px_1px_3px_rgba(7,46,29,0.2)] transition-all">
+                Try the live vault &rarr;
+              </a>
+              <a href="#how-it-works" class="bg-[#fbfdf9] hover:bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] text-[#0a4127] font-semibold text-[14px] px-6 py-[14px] rounded-full transition-all">
+                See how it works
+              </a>
+            </div>
+
+            <!-- Micro feature pills -->
+            <div class="mt-10 flex flex-wrap items-center gap-6 text-[12px] font-mono tracking-[0.6px] uppercase text-[rgba(7,46,29,0.45)]">
+              <span>Auto-watermarking</span>
+              <span class="text-[rgba(7,46,29,0.2)]">&bull;</span>
+              <span>Expiring links</span>
+              <span class="text-[rgba(7,46,29,0.2)]">&bull;</span>
+              <span>Stripe checkout</span>
+            </div>
+          </div>
+
+          <!-- Right Column: Visual Locked Mockup -->
+          <div class="relative w-full max-w-[384px] mx-auto lg:mx-0 lg:ml-auto">
+            <!-- Main Locked Card -->
+            <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[26px] p-3 shadow-[0px_25px_50px_-12px_rgba(7,46,29,0.15)]">
+              
+              <!-- Image container with watermarking -->
+              <div class="relative h-[448px] rounded-[18px] bg-[#d3ecd8] overflow-hidden flex flex-col justify-between p-3">
+                
+                <!-- Background Preview Image with slight blur -->
+                <div class="absolute inset-0 overflow-hidden">
+                  <img src="{% static 'images/hero-preview.png' %}" alt="Commissioned preview" class="w-full h-full object-cover filter blur-[3px] scale-105">
+                </div>
+
+                <!-- Tiled Rotated PREVIEW Watermark -->
+                <div class="absolute -inset-20 flex items-center justify-center pointer-events-none select-none">
+                  <div class="-rotate-24 grid grid-cols-2 gap-x-8 gap-y-12">
+                    <span class="font-heading font-bold text-[22px] tracking-wider text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[22px] tracking-wider text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[22px] tracking-wider text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[22px] tracking-wider text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[22px] tracking-wider text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[22px] tracking-wider text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[22px] tracking-wider text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[22px] tracking-wider text-[#fbfdf9]/25">PREVIEW</span>
+                  </div>
+                </div>
+
+                <!-- Gradient Overlay -->
+                <div class="absolute inset-0 bg-gradient-to-t from-[rgba(7,46,29,0.7)] via-transparent to-transparent pointer-events-none"></div>
+
+                <!-- Top Badge: Locked -->
+                <div class="relative z-10 self-start backdrop-blur-md bg-[rgba(7,46,29,0.8)] px-[10px] py-[4px] rounded-full flex items-center gap-[6px]">
+                  <img src="{% static 'icons/lock.svg' %}" alt="Locked" class="w-[11px] h-[11px]">
+                  <span class="text-[11px] font-semibold text-[#fbfdf9]">Locked</span>
+                </div>
+
+                <!-- Bottom File Info -->
+                <div class="relative z-10">
+                  <h3 class="font-heading font-bold text-[16px] text-[#fbfdf9]">Aurora — Ref sheet</h3>
+                  <p class="text-[12px] text-[rgba(251,253,249,0.7)]">4 files · PNG + PSD · 6.2 GB</p>
+                </div>
+              </div>
+
+              <!-- Card Bottom Bar (Price & Unlock) -->
+              <div class="mt-3 px-2 py-1 flex items-center justify-between">
+                <div>
+                  <span class="block text-[11px] font-mono tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)]">Unlock price</span>
+                  <span class="font-heading font-bold text-[24px] text-[#071a12]">$480.00</span>
+                </div>
+                <button class="bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] text-[14px] font-semibold px-5 py-[10px] rounded-full transition-all shadow-sm">
+                  Pay &amp; unlock
+                </button>
+              </div>
+            </div>
+
+            <!-- Floating Pill (Payment cleared) -->
+            <div class="absolute -bottom-4 -left-4 bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[16px] px-3.5 py-2.5 shadow-[0px_20px_25px_rgba(7,46,29,0.12)] flex items-center gap-2 z-20">
+              <div class="w-8 h-8 rounded-full bg-[#128a45] flex items-center justify-center shrink-0">
+                <img src="{% static 'icons/check-circle.svg' %}" alt="Check" class="w-[15px] h-[15px]">
+              </div>
+              <div>
+                <p class="text-[12px] font-semibold text-[#071a12]">Payment cleared</p>
+                <p class="text-[10px] font-mono text-[rgba(7,46,29,0.5)]">files released · 0:02s</p>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS SECTION -->
+    <section id="how-it-works" class="py-[96px] lg:py-[112px] border-t border-[rgba(7,46,29,0.08)]">
+      <div class="max-w-[1152px] mx-auto px-5">
+        
+        <!-- Section Header -->
+        <div class="max-w-[672px]">
+          <p class="font-mono text-[12px] font-normal tracking-[2.4px] uppercase text-[#128a45]">The flow</p>
+          <h2 class="mt-3 font-heading font-bold text-[36px] sm:text-[48px] leading-[1.05] tracking-[-1.2px] text-[#071a12]">
+            Three steps between finished and paid.
+          </h2>
+          <p class="mt-4 text-[17px] sm:text-[18px] leading-[28px] text-[rgba(7,46,29,0.65)]">
+            No upfront risk for the client, no unpaid handoffs for you. The escrow-style flow keeps both sides honest.
+          </p>
+        </div>
+
+        <!-- 3-Step Cards Grid -->
+        <div class="mt-14 grid grid-cols-1 md:grid-cols-3 gap-5">
+          
+          <!-- Step 1 -->
+          <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[24px] p-7 flex flex-col justify-between relative overflow-hidden group hover:border-[rgba(7,46,29,0.2)] transition-all">
+            <div>
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-[16px] bg-[#d3ecd8] flex items-center justify-center">
+                  <img src="{% static 'icons/upload.svg' %}" alt="Upload" class="w-[22px] h-[22px]">
+                </div>
+                <span class="font-mono font-medium text-[14px] text-[rgba(7,46,29,0.3)]">01</span>
+              </div>
+              <h3 class="mt-6 font-heading font-bold text-[20px] text-[#071a12]">Upload to the vault</h3>
+              <p class="mt-2.5 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+                Drag in files or whole folders — your PNG, PSD and ZIP deliverables keep their structure. Set one unlock price. Everything is encrypted at rest.
+              </p>
+            </div>
+            <div class="mt-6 self-end">
+              <img src="{% static 'icons/arrow-right.svg' %}" alt="Next" class="w-6 h-6 opacity-40 group-hover:opacity-100 transition-opacity">
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[24px] p-7 flex flex-col justify-between relative overflow-hidden group hover:border-[rgba(7,46,29,0.2)] transition-all">
+            <div>
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-[16px] bg-[#d3ecd8] flex items-center justify-center">
+                  <img src="{% static 'icons/eye.svg' %}" alt="Preview" class="w-[22px] h-[22px]">
+                </div>
+                <span class="font-mono font-medium text-[14px] text-[rgba(7,46,29,0.3)]">02</span>
+              </div>
+              <h3 class="mt-6 font-heading font-bold text-[20px] text-[#071a12]">Client previews the work</h3>
+              <p class="mt-2.5 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+                Clients open one link and browse the folders, previewing every heavily watermarked, low-res file before they commit to pay.
+              </p>
+            </div>
+            <div class="mt-6 self-end">
+              <img src="{% static 'icons/arrow-right.svg' %}" alt="Next" class="w-6 h-6 opacity-40 group-hover:opacity-100 transition-opacity">
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[24px] p-7 flex flex-col justify-between relative overflow-hidden group hover:border-[rgba(7,46,29,0.2)] transition-all">
+            <div>
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-[16px] bg-[#d3ecd8] flex items-center justify-center">
+                  <img src="{% static 'icons/zap.svg' %}" alt="Release" class="w-[22px] h-[22px]">
+                </div>
+                <span class="font-mono font-medium text-[14px] text-[rgba(7,46,29,0.3)]">03</span>
+              </div>
+              <h3 class="mt-6 font-heading font-bold text-[20px] text-[#071a12]">Files release instantly</h3>
+              <p class="mt-2.5 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+                The moment Stripe confirms payment, a secure expiring link streams the high-res vault as a single ZIP. You get paid, they get the art.
+              </p>
+            </div>
+            <div class="mt-6 self-end">
+              <div class="w-6 h-6"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE DEMO SECTION (Dark Section) -->
+    <section id="demo" class="bg-[#072e1d] py-[96px] lg:py-[112px] text-[#fbfdf9]">
+      <div class="max-w-[1152px] mx-auto px-5">
+        
+        <!-- Section Header -->
+        <div class="max-w-[576px]">
+          <p class="font-mono text-[12px] font-normal tracking-[2.4px] uppercase text-[#6fc384]">Live demo</p>
+          <h2 class="mt-3 font-heading font-bold text-[36px] sm:text-[48px] leading-[1.05] tracking-[-1.2px] text-[#fbfdf9]">
+            This is what your client sees.
+          </h2>
+          <p class="mt-4 text-[17px] sm:text-[18px] leading-[28px] text-[rgba(211,236,216,0.7)]">
+            One shareable link with your files in real folders. Clients browse and preview every watermarked file, then pay to unlock full resolution — no card needed, it’s sandbox.
+          </p>
+        </div>
+
+        <!-- Simulated Browser Frame -->
+        <div class="mt-12 bg-[#fbfdf9] border border-[rgba(251,253,249,0.1)] rounded-[28px] overflow-hidden shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.35)] text-[#071a12]">
+          
+          <!-- Browser URL Chrome Bar -->
+          <div class="bg-[#f4f7f2] border-b border-[rgba(7,46,29,0.1)] px-4 py-3 flex items-center gap-3">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="w-3 h-3 rounded-full bg-[rgba(7,46,29,0.15)]"></span>
+              <span class="w-3 h-3 rounded-full bg-[rgba(7,46,29,0.15)]"></span>
+              <span class="w-3 h-3 rounded-full bg-[rgba(7,46,29,0.15)]"></span>
+            </div>
+            <div class="flex-grow">
+              <div class="bg-[#fbfdf9] rounded-[8px] px-3 py-1.5 flex items-center gap-2 max-w-full">
+                <img src="{% static 'icons/shield-lock.svg' %}" alt="Secure" class="w-3 h-3">
+                <span class="font-mono text-[12px] text-[rgba(7,46,29,0.5)] truncate">vaultwork.io/v/aurora-ref-9f2c</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Browser Inner: 2 Columns -->
+          <div class="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr]">
+            
+            <!-- Left Column: Preview & Folder Navigation -->
+            <div class="p-6 border-b lg:border-b-0 lg:border-r border-[rgba(7,46,29,0.1)]">
+              
+              <!-- Watermarked Image Preview Box -->
+              <div class="relative h-[340px] sm:h-[420px] rounded-[16px] bg-[#d3ecd8] overflow-hidden flex flex-col justify-between p-3">
+                <div class="absolute inset-0 overflow-hidden">
+                  <img src="{% static 'images/demo-preview.png' %}" alt="Preview" class="w-full h-full object-cover filter blur-[3px]">
+                </div>
+
+                <!-- Tiled Watermark Grid -->
+                <div class="absolute -inset-10 flex items-center justify-center pointer-events-none select-none">
+                  <div class="-rotate-22 grid grid-cols-3 gap-x-6 gap-y-10">
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                    <span class="font-heading font-bold text-[18px] text-[#fbfdf9]/25">PREVIEW</span>
+                  </div>
+                </div>
+
+                <!-- Badge -->
+                <div class="relative z-10 self-start backdrop-blur-md bg-[rgba(7,46,29,0.8)] px-2.5 py-1 rounded-full">
+                  <span class="text-[11px] font-semibold text-[#fbfdf9]">Low-res preview</span>
+                </div>
+              </div>
+
+              <!-- Folder Tree View Component -->
+              <div class="mt-4 border border-[rgba(7,46,29,0.1)] rounded-[16px] overflow-hidden">
+                <!-- Breadcrumb header -->
+                <div class="bg-[#f4f7f2] border-b border-[rgba(7,46,29,0.08)] px-3 py-2 flex items-center">
+                  <div class="flex items-center gap-1.5 px-2 py-1 rounded-[8px] bg-[rgba(7,46,29,0.05)]">
+                    <img src="{% static 'icons/folder-sm.svg' %}" alt="Root" class="w-4 h-4">
+                    <span class="text-[14px] font-semibold text-[#0a4127]">Vault root</span>
+                  </div>
+                </div>
+
+                <!-- Items list -->
+                <div class="p-2 space-y-1">
+                  <!-- Folder 1: poses -->
+                  <div class="flex items-center justify-between px-2.5 py-2 rounded-[12px] hover:bg-[rgba(7,46,29,0.04)] cursor-pointer">
+                    <div class="flex items-center gap-3">
+                      <img src="{% static 'icons/folder.svg' %}" alt="Folder" class="w-5 h-5">
+                      <span class="text-[14px] font-semibold text-[#071a12]">poses</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-[11px] text-[rgba(7,46,29,0.45)]">3 · 65.4 MB</span>
+                      <img src="{% static 'icons/chevron-right.svg' %}" alt="Chevron" class="w-3.5 h-3.5 opacity-40">
+                    </div>
+                  </div>
+
+                  <!-- Folder 2: source -->
+                  <div class="flex items-center justify-between px-2.5 py-2 rounded-[12px] hover:bg-[rgba(7,46,29,0.04)] cursor-pointer">
+                    <div class="flex items-center gap-3">
+                      <img src="{% static 'icons/folder.svg' %}" alt="Folder" class="w-5 h-5">
+                      <span class="text-[14px] font-semibold text-[#071a12]">source</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-[11px] text-[rgba(7,46,29,0.45)]">2 · 6.1 GB</span>
+                      <img src="{% static 'icons/chevron-right.svg' %}" alt="Chevron" class="w-3.5 h-3.5 opacity-40">
+                    </div>
+                  </div>
+
+                  <!-- File Active: Viewing -->
+                  <div class="flex items-center justify-between px-2.5 py-2 rounded-[12px] bg-[#edf7ef]">
+                    <div class="flex items-center gap-3">
+                      <div class="w-8 h-8 rounded-[6px] overflow-hidden filter blur-[1px] shrink-0">
+                        <img src="{% static 'images/demo-preview.png' %}" alt="Thumb" class="w-full h-full object-cover">
+                      </div>
+                      <span class="text-[14px] text-[rgba(7,46,29,0.65)] font-mono">&bull;&bull;&bull;&bull;&bull;&bull;_&bull;&bull;&bull;&bull;&bull;_&bull;&bull;.&bull;&bull;&bull;</span>
+                    </div>
+                    <span class="bg-[#0c6d38] text-[#fbfdf9] text-[10px] font-semibold px-2 py-0.5 rounded-[6px]">
+                      Viewing
+                    </span>
+                  </div>
+
+                  <!-- File 2: PDF -->
+                  <div class="flex items-center gap-3 px-2.5 py-2 rounded-[12px] hover:bg-[rgba(7,46,29,0.04)] cursor-pointer">
+                    <div class="w-8 h-8 rounded-[6px] bg-[rgba(12,109,56,0.1)] flex items-center justify-center font-mono font-semibold text-[9px] text-[#0a5530]">
+                      PDF
+                    </div>
+                    <span class="text-[14px] text-[rgba(7,46,29,0.65)] font-mono">&bull;&bull;&bull;&bull;&bull;_&bull;&bull;&bull;&bull;&bull;&bull;&bull;.&bull;&bull;&bull;</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right Column: Vault Info & Checkout Form -->
+            <div class="p-8 flex flex-col justify-between">
+              <div>
+                <!-- Vault Title & Creator -->
+                <div class="flex items-start justify-between">
+                  <div>
+                    <h3 class="font-heading font-bold text-[24px] text-[#071a12]">Aurora — Reference Sheet</h3>
+                    <p class="text-[14px] text-[rgba(7,46,29,0.55)] mt-1">by @remylin · delivered Sep 18, 2026</p>
+                  </div>
+                  <div class="bg-[#d3ecd8] px-3 py-1.5 rounded-[12px] text-right">
+                    <span class="block text-[10px] font-mono uppercase tracking-[0.5px] text-[#0a5530]">Price</span>
+                    <span class="font-heading font-bold text-[20px] text-[#0a4127]">$480</span>
+                  </div>
+                </div>
+
+                <!-- Vault Contents Pill -->
+                <div class="mt-6 bg-[#f4f7f2] border border-[rgba(7,46,29,0.1)] rounded-[16px] px-4 py-3 flex items-center justify-between">
+                  <span class="text-[12px] font-semibold tracking-[0.3px] uppercase text-[rgba(7,46,29,0.5)]">Vault contents</span>
+                  <span class="text-[12px] font-mono font-semibold text-[rgba(7,46,29,0.5)]">7 files · 6.3 GB</span>
+                </div>
+
+                <!-- Simulated Checkout Form -->
+                <div class="mt-6">
+                  <div class="text-[12px] font-semibold uppercase tracking-[0.3px] text-[rgba(7,46,29,0.5)]">
+                    Card details <span class="font-mono text-[#35a95f] font-bold">&bull; test mode</span>
+                  </div>
+
+                  <!-- Input Fields -->
+                  <div class="mt-2 space-y-2">
+                    <div class="bg-[#f4f7f2] border border-[rgba(7,46,29,0.12)] rounded-[12px] px-4 py-3 font-mono text-[14px] text-[#071a12]">
+                      4242 4242 4242 4242
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div class="bg-[#f4f7f2] border border-[rgba(7,46,29,0.12)] rounded-[12px] px-4 py-3 font-mono text-[14px] text-[#071a12]">
+                        09 / 28
+                      </div>
+                      <div class="bg-[#f4f7f2] border border-[rgba(7,46,29,0.12)] rounded-[12px] px-4 py-3 font-mono text-[14px] text-[#071a12]">
+                        123
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Pay Button -->
+                  <button class="mt-4 w-full bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] font-semibold text-[14px] py-3.5 rounded-[12px] flex items-center justify-center gap-2 shadow-sm transition-all">
+                    <img src="{% static 'icons/stripe-lock.svg' %}" alt="Stripe lock" class="w-[15px] h-[15px]">
+                    Pay $480 &amp; unlock files
+                  </button>
+
+                  <p class="mt-3 text-[12px] text-center text-[rgba(7,46,29,0.45)]">
+                    Held in escrow — the artist is paid only when files are released.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DASHBOARD SECTION (Creator Side) -->
+    <section id="dashboard" class="py-[96px] lg:py-[112px]">
+      <div class="max-w-[1152px] mx-auto px-5">
+        
+        <!-- Section Header -->
+        <div class="max-w-[672px]">
+          <p class="font-mono text-[12px] font-normal tracking-[2.4px] uppercase text-[#128a45]">Creator side</p>
+          <h2 class="mt-3 font-heading font-bold text-[36px] sm:text-[48px] leading-[1.05] tracking-[-1.2px] text-[#071a12]">
+            Every vault, every status, one dashboard.
+          </h2>
+          <p class="mt-4 text-[17px] sm:text-[18px] leading-[28px] text-[rgba(7,46,29,0.65)]">
+            Track who’s viewed, who’s paid, and what’s still in escrow. Edit prices, revoke links, and monitor client access at a glance.
+          </p>
+        </div>
+
+        <!-- Dashboard UI Mockup Card -->
+        <div class="mt-12 bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[28px] overflow-hidden shadow-[0px_20px_25px_-5px_rgba(7,46,29,0.05)]">
+          
+          <!-- Top Stats Row (3 Columns) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[rgba(7,46,29,0.08)] bg-[#fbfdf9]">
+            <div class="p-6">
+              <span class="block text-[11px] font-mono tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)]">Released this month</span>
+              <span class="block mt-2 font-heading font-bold text-[30px] text-[#071a12]">$4,730</span>
+              <span class="block mt-1 text-[12px] font-medium text-[#128a45]">+18% vs Aug</span>
+            </div>
+            <div class="p-6">
+              <span class="block text-[11px] font-mono tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)]">Held in escrow</span>
+              <span class="block mt-2 font-heading font-bold text-[30px] text-[#071a12]">$3,090</span>
+              <span class="block mt-1 text-[12px] font-medium text-[#128a45]">3 vaults</span>
+            </div>
+            <div class="p-6">
+              <span class="block text-[11px] font-mono tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)]">Avg. time to pay</span>
+              <span class="block mt-2 font-heading font-bold text-[30px] text-[#071a12]">1.4 days</span>
+              <span class="block mt-1 text-[12px] font-medium text-[#128a45]">from first view</span>
+            </div>
+          </div>
+
+          <!-- Toolbar (Tabs & Action) -->
+          <div class="border-t border-[rgba(7,46,29,0.08)] px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="inline-flex bg-[#f4f7f2] p-1 rounded-full gap-1">
+              <button class="px-4 py-1.5 rounded-full text-[14px] font-medium bg-[#0c6d38] text-[#fbfdf9] shadow-sm">
+                All vaults
+              </button>
+              <button class="px-4 py-1.5 rounded-full text-[14px] font-medium text-[rgba(7,46,29,0.6)] hover:text-[#071a12]">
+                Awaiting payment
+              </button>
+              <button class="px-4 py-1.5 rounded-full text-[14px] font-medium text-[rgba(7,46,29,0.6)] hover:text-[#071a12]">
+                Released
+              </button>
+            </div>
+            <button class="bg-[#071a12] hover:bg-[#0c6d38] text-[#fbfdf9] text-[14px] font-semibold px-4 py-2 rounded-full flex items-center gap-2 transition-colors">
+              <img src="{% static 'icons/plus.svg' %}" alt="Plus" class="w-[15px] h-[15px]">
+              New vault
+            </button>
+          </div>
+
+          <!-- Vaults Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-t border-[rgba(7,46,29,0.08)]">
+              <thead>
+                <tr class="bg-[#fbfdf9] font-mono text-[11px] uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)]">
+                  <th class="px-6 py-3 font-medium">Vault</th>
+                  <th class="px-6 py-3 font-medium">Client</th>
+                  <th class="px-6 py-3 font-medium">Files</th>
+                  <th class="px-6 py-3 font-medium">Price</th>
+                  <th class="px-6 py-3 font-medium">Updated</th>
+                  <th class="px-6 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[rgba(7,46,29,0.08)] text-[14px]">
+                
+                <!-- Row 1 -->
+                <tr class="hover:bg-[rgba(7,46,29,0.02)] transition-colors">
+                  <td class="px-6 py-4 font-semibold text-[#071a12]">Aurora — Ref Sheet</td>
+                  <td class="px-6 py-4 font-mono text-[12px] text-[rgba(7,46,29,0.6)]">@studio.kettle</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.7)]">4</td>
+                  <td class="px-6 py-4 font-semibold text-[#0a4127]">$480</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.55)]">Sep 18</td>
+                  <td class="px-6 py-4">
+                    <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-semibold bg-[#0c6d38] text-[#fbfdf9]">
+                      Paid
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Row 2 -->
+                <tr class="hover:bg-[rgba(7,46,29,0.02)] transition-colors">
+                  <td class="px-6 py-4 font-semibold text-[#071a12]">Guild Banner Set</td>
+                  <td class="px-6 py-4 font-mono text-[12px] text-[rgba(7,46,29,0.6)]">@nyx.games</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.7)]">12</td>
+                  <td class="px-6 py-4 font-semibold text-[#0a4127]">$1,250</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.55)]">Sep 20</td>
+                  <td class="px-6 py-4">
+                    <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-semibold bg-[#b8f24d]/60 text-[#072e1d]">
+                      Awaiting
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Row 3 -->
+                <tr class="hover:bg-[rgba(7,46,29,0.02)] transition-colors">
+                  <td class="px-6 py-4 font-semibold text-[#071a12]">Chibi Emote Pack</td>
+                  <td class="px-6 py-4 font-mono text-[12px] text-[rgba(7,46,29,0.6)]">@lunacast</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.7)]">8</td>
+                  <td class="px-6 py-4 font-semibold text-[#0a4127]">$240</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.55)]">Sep 20</td>
+                  <td class="px-6 py-4">
+                    <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-semibold bg-[#d3ecd8] text-[#0a5530]">
+                      Viewed
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Row 4 -->
+                <tr class="hover:bg-[rgba(7,46,29,0.02)] transition-colors">
+                  <td class="px-6 py-4 font-semibold text-[#071a12]">Album Cover — v3</td>
+                  <td class="px-6 py-4 font-mono text-[12px] text-[rgba(7,46,29,0.6)]">@reverb.fm</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.7)]">3</td>
+                  <td class="px-6 py-4 font-semibold text-[#0a4127]">$900</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.55)]">Sep 15</td>
+                  <td class="px-6 py-4">
+                    <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-semibold bg-[#0c6d38] text-[#fbfdf9]">
+                      Paid
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Row 5 -->
+                <tr class="hover:bg-[rgba(7,46,29,0.02)] transition-colors">
+                  <td class="px-6 py-4 font-semibold text-[#071a12]">Tarot Deck (22)</td>
+                  <td class="px-6 py-4 font-mono text-[12px] text-[rgba(7,46,29,0.6)]">@private link</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.7)]">—</td>
+                  <td class="px-6 py-4 font-semibold text-[#0a4127]">$1,600</td>
+                  <td class="px-6 py-4 text-[rgba(7,46,29,0.55)]">—</td>
+                  <td class="px-6 py-4">
+                    <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-semibold bg-[rgba(7,46,29,0.08)] text-[rgba(7,46,29,0.55)]">
+                      Draft
+                    </span>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- FEATURES SECTION (Built for trust) -->
+    <section class="py-[96px] lg:py-[112px] bg-[#fbfdf9] border-y border-[rgba(7,46,29,0.08)]">
+      <div class="max-w-[1152px] mx-auto px-5">
+        
+        <!-- Section Header -->
+        <div class="max-w-[672px]">
+          <p class="font-mono text-[12px] font-normal tracking-[2.4px] uppercase text-[#128a45]">Built for trust</p>
+          <h2 class="mt-3 font-heading font-bold text-[36px] sm:text-[48px] leading-[1.05] tracking-[-1.2px] text-[#071a12]">
+            The security is the product.
+          </h2>
+        </div>
+
+        <!-- 6 Feature Cards (3x2 Grid) -->
+        <div class="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+          
+          <!-- Feature 1 -->
+          <div class="border-t border-[rgba(7,46,29,0.12)] pt-5">
+            <div class="w-11 h-11 rounded-[12px] bg-[#d3ecd8] flex items-center justify-center">
+              <img src="{% static 'icons/feat-watermark.svg' %}" alt="Watermarking" class="w-5 h-5">
+            </div>
+            <h3 class="mt-4 font-heading font-bold text-[18px] text-[#071a12]">Automatic watermarking</h3>
+            <p class="mt-2 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+              Every PNG and JPG gets a low-res, tiled watermark preview generated with Pillow — no manual exporting.
+            </p>
+          </div>
+
+          <!-- Feature 2 -->
+          <div class="border-t border-[rgba(7,46,29,0.12)] pt-5">
+            <div class="w-11 h-11 rounded-[12px] bg-[#d3ecd8] flex items-center justify-center">
+              <img src="{% static 'icons/feat-clock.svg' %}" alt="Expiring tokens" class="w-5 h-5">
+            </div>
+            <h3 class="mt-4 font-heading font-bold text-[18px] text-[#071a12]">Expiring download tokens</h3>
+            <p class="mt-2 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+              Links self-destruct after 24 hours or a capped number of retries — friendly to network drops, hostile to leaks.
+            </p>
+          </div>
+
+          <!-- Feature 3 -->
+          <div class="border-t border-[rgba(7,46,29,0.12)] pt-5">
+            <div class="w-11 h-11 rounded-[12px] bg-[#d3ecd8] flex items-center justify-center">
+              <img src="{% static 'icons/feat-zip.svg' %}" alt="ZIP delivery" class="w-5 h-5">
+            </div>
+            <h3 class="mt-4 font-heading font-bold text-[18px] text-[#071a12]">Streamed ZIP delivery</h3>
+            <p class="mt-2 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+              Vault contents stream into a single archive on the fly, so multi-gigabyte deliveries never blow up server memory.
+            </p>
+          </div>
+
+          <!-- Feature 4 -->
+          <div class="border-t border-[rgba(7,46,29,0.12)] pt-5">
+            <div class="w-11 h-11 rounded-[12px] bg-[#d3ecd8] flex items-center justify-center">
+              <img src="{% static 'icons/feat-shield.svg' %}" alt="No direct URLs" class="w-5 h-5">
+            </div>
+            <h3 class="mt-4 font-heading font-bold text-[18px] text-[#071a12]">No direct file URLs</h3>
+            <p class="mt-2 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+              Files are never exposed on a guessable path. Access is brokered through signed, single-use tokens only.
+            </p>
+          </div>
+
+          <!-- Feature 5 -->
+          <div class="border-t border-[rgba(7,46,29,0.12)] pt-5">
+            <div class="w-11 h-11 rounded-[12px] bg-[#d3ecd8] flex items-center justify-center">
+              <img src="{% static 'icons/feat-page.svg' %}" alt="Custom payment pages" class="w-5 h-5">
+            </div>
+            <h3 class="mt-4 font-heading font-bold text-[18px] text-[#071a12]">Custom payment pages</h3>
+            <p class="mt-2 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+              Brand your public landing page with your handle, colors, and bio so checkout feels like part of your studio.
+            </p>
+          </div>
+
+          <!-- Feature 6 -->
+          <div class="border-t border-[rgba(7,46,29,0.12)] pt-5">
+            <div class="w-11 h-11 rounded-[12px] bg-[#d3ecd8] flex items-center justify-center">
+              <img src="{% static 'icons/feat-stripe.svg' %}" alt="Stripe verification" class="w-5 h-5">
+            </div>
+            <h3 class="mt-4 font-heading font-bold text-[18px] text-[#071a12]">Stripe-verified release</h3>
+            <p class="mt-2 text-[15px] leading-[24px] text-[rgba(7,46,29,0.65)]">
+              A webhook confirms payment server-side before a single high-res byte moves. No confirmation, no files.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PRICING SECTION -->
+    <section id="pricing" class="py-[96px] lg:py-[112px]">
+      <div class="max-w-[1152px] mx-auto px-5">
+        
+        <!-- Section Header (Centered) -->
+        <div class="max-w-[672px] mx-auto text-center">
+          <p class="font-mono text-[12px] font-normal tracking-[2.4px] uppercase text-[#128a45]">Pricing</p>
+          <h2 class="mt-3 font-heading font-bold text-[36px] sm:text-[48px] leading-[1.05] tracking-[-1.2px] text-[#071a12]">
+            Free until you get paid.
+          </h2>
+          <p class="mt-4 text-[17px] sm:text-[18px] leading-[28px] text-[rgba(7,46,29,0.65)]">
+            No monthly minimums on Starter. We only take a small cut when a vault actually releases — your money moves before ours does.
+          </p>
+        </div>
+
+        <!-- 3 Pricing Cards -->
+        <div class="mt-16 grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+          
+          <!-- Starter Tier -->
+          <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[24px] p-7 flex flex-col justify-between">
+            <div>
+              <h3 class="font-heading font-bold text-[18px] text-[#071a12]">Starter</h3>
+              <p class="text-[14px] text-[rgba(7,46,29,0.55)] mt-1">For your first commissions</p>
+              
+              <div class="mt-5 flex items-baseline gap-2">
+                <span class="font-heading font-extrabold text-[36px] text-[#071a12]">$0</span>
+                <span class="text-[14px] text-[rgba(7,46,29,0.5)]">forever</span>
+              </div>
+              <p class="mt-1 font-mono text-[12px] text-[#0c6d38]">5% per released vault</p>
+
+              <!-- Features List -->
+              <ul class="mt-6 space-y-3 text-[14px] text-[rgba(7,46,29,0.75)]">
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Up to 3 active vaults</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>2 GB per vault</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Auto-watermarking</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Expiring download links</span>
+                </li>
+              </ul>
+            </div>
+
+            <a href="{% url 'register' %}" class="mt-8 w-full bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] text-[14px] font-semibold py-3 rounded-full transition-all text-center block">
+              Start free
+            </a>
+          </div>
+
+          <!-- Studio Tier (Highlighted / Most Popular) -->
+          <div class="relative bg-[#072e1d] border border-[#0c6d38] rounded-[24px] p-7 text-[#fbfdf9] shadow-[0px_25px_25px_rgba(7,46,29,0.2)] lg:-translate-y-4">
+            <!-- Badge -->
+            <div class="absolute -top-3 left-7 bg-[#b8f24d] text-[#072e1d] text-[12px] font-bold px-3 py-1 rounded-full">
+              Most popular
+            </div>
+
+            <div>
+              <h3 class="font-heading font-bold text-[18px] text-[#fbfdf9]">Studio</h3>
+              <p class="text-[14px] text-[rgba(211,236,216,0.7)] mt-1">For working freelancers</p>
+              
+              <div class="mt-5 flex items-baseline gap-2">
+                <span class="font-heading font-extrabold text-[36px] text-[#fbfdf9]">$12</span>
+                <span class="text-[14px] text-[rgba(211,236,216,0.6)]">/ month</span>
+              </div>
+              <p class="mt-1 font-mono text-[12px] text-[#b8f24d]">2% per released vault</p>
+
+              <!-- Features List -->
+              <ul class="mt-6 space-y-3 text-[14px] text-[rgba(237,247,239,0.9)]">
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check-studio.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Unlimited vaults</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check-studio.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>50 GB per vault</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check-studio.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Custom payment pages</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check-studio.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Streamed ZIP delivery</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check-studio.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Client access analytics</span>
+                </li>
+              </ul>
+            </div>
+
+            <a href="{% url 'register' %}" class="mt-8 w-full bg-[#b8f24d] hover:bg-[#a6de3f] text-[#072e1d] text-[14px] font-semibold py-3 rounded-full transition-all text-center block">
+              Start 14-day trial
+            </a>
+          </div>
+
+          <!-- Collective Tier -->
+          <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[24px] p-7 flex flex-col justify-between">
+            <div>
+              <h3 class="font-heading font-bold text-[18px] text-[#071a12]">Collective</h3>
+              <p class="text-[14px] text-[rgba(7,46,29,0.55)] mt-1">For studios &amp; teams</p>
+              
+              <div class="mt-5 flex items-baseline gap-2">
+                <span class="font-heading font-extrabold text-[36px] text-[#071a12]">$39</span>
+                <span class="text-[14px] text-[rgba(7,46,29,0.5)]">/ month</span>
+              </div>
+              <p class="mt-1 font-mono text-[12px] text-[#0c6d38]">1% per released vault</p>
+
+              <!-- Features List -->
+              <ul class="mt-6 space-y-3 text-[14px] text-[rgba(7,46,29,0.75)]">
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Everything in Studio</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Up to 8 seats</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>500 GB per vault</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Shared vault library</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <img src="{% static 'icons/check.svg' %}" alt="Check" class="w-[17px] h-[17px]">
+                  <span>Priority support</span>
+                </li>
+              </ul>
+            </div>
+
+            <button class="mt-8 w-full bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] text-[14px] font-semibold py-3 rounded-full transition-all">
+              Talk to us
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER (Dark Theme) -->
+  <footer class="bg-[#072e1d] text-[#fbfdf9] pt-16 pb-12">
+    <div class="max-w-[1152px] mx-auto px-5">
+      
+      <!-- Big CTA Banner inside Footer -->
+      <div class="bg-[#0a4127] rounded-[24px] p-8 md:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="max-w-[448px]">
+          <h3 class="font-heading font-bold text-[28px] sm:text-[30px] leading-[36px] text-[#fbfdf9]">
+            Stop chasing invoices.
+          </h3>
+          <p class="mt-2 text-[16px] text-[rgba(211,236,216,0.7)]">
+            Lock your next commission in a vault and let payment do the handoff.
+          </p>
+        </div>
+        <a href="{% url 'register' %}" class="bg-[#b8f24d] hover:bg-[#a6de3f] text-[#072e1d] font-semibold text-[14px] px-6 py-3.5 rounded-full transition-all shrink-0">
+          Create your first vault
+        </a>
+      </div>
+
+      <!-- Links Grid (4 Columns) -->
+      <div class="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-10">
+        
+        <!-- Col 1: Brand & Bio -->
+        <div>
+          <div class="flex items-center gap-[10px]">
+            <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center">
+              v<img src="{% static 'icons/na-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
+            </div>
+            <span class="font-heading font-bold text-[19px] tracking-[-0.475px] text-[#fbfdf9]">
+              vaulted
+            </span>
+          </div>
+          <p class="mt-4 text-[14px] leading-[20px] text-[rgba(211,236,216,0.6)] max-w-[280px]">
+            Escrow-style file delivery for digital artists and freelancers. Preview, pay, unlock.
+          </p>
+        </div>
+
+        <!-- Col 2: Product -->
+        <div>
+          <p class="font-mono text-[12px] uppercase tracking-[0.6px] text-[#6fc384]">Product</p>
+          <ul class="mt-4 space-y-2.5 text-[14px] text-[rgba(211,236,216,0.7)]">
+            <li><a href="#how-it-works" class="hover:text-[#fbfdf9] transition-colors">How it works</a></li>
+            <li><a href="#demo" class="hover:text-[#fbfdf9] transition-colors">Live demo</a></li>
+            <li><a href="#dashboard" class="hover:text-[#fbfdf9] transition-colors">Dashboard</a></li>
+            <li><a href="#pricing" class="hover:text-[#fbfdf9] transition-colors">Pricing</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: For creators -->
+        <div>
+          <p class="font-mono text-[12px] uppercase tracking-[0.6px] text-[#6fc384]">For creators</p>
+          <ul class="mt-4 space-y-2.5 text-[14px] text-[rgba(211,236,216,0.7)]">
+            <li><a href="#sell" class="hover:text-[#fbfdf9] transition-colors">Sell commissions</a></li>
+            <li><a href="#payouts" class="hover:text-[#fbfdf9] transition-colors">Payout accounts</a></li>
+            <li><a href="#watermarking" class="hover:text-[#fbfdf9] transition-colors">Watermarking</a></li>
+            <li><a href="#security" class="hover:text-[#fbfdf9] transition-colors">Security</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Company -->
+        <div>
+          <p class="font-mono text-[12px] uppercase tracking-[0.6px] text-[#6fc384]">Company</p>
+          <ul class="mt-4 space-y-2.5 text-[14px] text-[rgba(211,236,216,0.7)]">
+            <li><a href="#about" class="hover:text-[#fbfdf9] transition-colors">About</a></li>
+            <li><a href="#changelog" class="hover:text-[#fbfdf9] transition-colors">Changelog</a></li>
+            <li><a href="#terms" class="hover:text-[#fbfdf9] transition-colors">Terms</a></li>
+            <li><a href="#privacy" class="hover:text-[#fbfdf9] transition-colors">Privacy</a></li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="mt-14 pt-6 border-t border-[rgba(251,253,249,0.1)] flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-[rgba(211,236,216,0.5)]">
+        <p class="font-mono">&copy; 2026 Vaultwork &bull; Sandbox / academic prototype</p>
+        <p>Payments simulated in Stripe test mode.</p>
+      </div>
+
+    </div>
+  </footer>
+
+</div>
+{% endblock %}
