@@ -792,22 +792,71 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Prepare files manifest
     const metaList = [];
-    const formData = new FormData(vaultForm);
-
-    // Append actual File objects to formData
-    files.forEach((f, idx) => {
+    const filesWithObj = files.filter(f => f.fileObj);
+    files.forEach((f) => {
       metaList.push({
         id: f.id,
         name: f.name,
         size: f.size,
         folderId: f.folderId
       });
-      if (f.fileObj) {
-        formData.append('uploaded_files', f.fileObj, f.name);
-      }
     });
 
     filesMetaInput.value = JSON.stringify(metaList);
+
+    // Submit with full binary payload so Django receives the actual files
+    if (filesWithObj.length > 0) {
+      e.preventDefault();
+
+      const formData = new FormData(vaultForm);
+      formData.delete('uploaded_files');
+      filesWithObj.forEach(f => {
+        formData.append('uploaded_files', f.fileObj, f.name);
+      });
+
+      const submitBtn = vaultForm.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving deliverables...';
+      }
+
+      fetch(vaultForm.action, {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => {
+        if (response.redirected) {
+          window.location.href = response.url;
+        } else {
+          return response.text().then(html => {
+            document.open();
+            document.write(html);
+            document.close();
+          });
+        }
+      })
+      .catch(err => {
+        console.error('Error uploading vault files:', err);
+        try {
+          const dt = new DataTransfer();
+          filesWithObj.forEach(f => dt.items.add(f.fileObj));
+          let fileInput = document.getElementById('uploadedFilesInput');
+          if (!fileInput) {
+            fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.id = 'uploadedFilesInput';
+            fileInput.name = 'uploaded_files';
+            fileInput.multiple = true;
+            fileInput.className = 'hidden';
+            vaultForm.appendChild(fileInput);
+          }
+          fileInput.files = dt.files;
+          vaultForm.submit();
+        } catch (e2) {
+          alert('Upload failed: ' + err);
+        }
+      });
+    }
   });
 
   // Initial render
