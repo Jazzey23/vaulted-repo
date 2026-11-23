@@ -125,20 +125,117 @@ class VaultsViewTests(TestCase):
         self.assertContains(response, 'Client Vault Link')
         self.assertContains(response, 'Delete vault')
 
+    def test_creator_vault_detail_previews_correct_image(self):
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        
+        # 1. Test Aurora vault
+        aurora_vault = Vault.objects.create(
+            creator=self.user,
+            title='Aurora — Ref Sheet',
+            client_handle='@studio.kettle',
+            price_cents=48000,
+            status='pending'
+        )
+        File.objects.create(
+            vault=aurora_vault,
+            original_filename='aurora_full_ref.png',
+            file_type='image/png',
+            storage_path=f"vaults/{aurora_vault.id}/aurora_full_ref.png",
+            file_size_bytes=5000000
+        )
+
+        response = self.client.get(reverse('vault_detail', kwargs={'vault_id': aurora_vault.id}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'images/vault-aurora.png')
+        self.assertEqual(aurora_vault.thumbnail, 'images/vault-aurora.png')
+
+        # Check files_json contains the correct preview url
+        files_json = response.context['files_json']
+        self.assertIn('images/vault-aurora.png', files_json)
+
+        # 2. Test Guild vault
+        guild_vault = Vault.objects.create(
+            creator=self.user,
+            title='Guild Banner Set',
+            client_handle='@nyx.games',
+            price_cents=125000,
+            status='pending'
+        )
+        File.objects.create(
+            vault=guild_vault,
+            original_filename='banner_hero.png',
+            file_type='image/png',
+            storage_path=f"vaults/{guild_vault.id}/banner_hero.png",
+            file_size_bytes=5000000
+        )
+        g_resp = self.client.get(reverse('vault_detail', kwargs={'vault_id': guild_vault.id}))
+        self.assertContains(g_resp, 'images/vault-guild.png')
+        self.assertIn('images/vault-guild.png', g_resp.context['files_json'])
+
+        # 3. Test Chibi vault
+        chibi_vault = Vault.objects.create(
+            creator=self.user,
+            title='Chibi Emote Pack',
+            client_handle='@lunacast',
+            price_cents=24000,
+            status='viewed'
+        )
+        File.objects.create(
+            vault=chibi_vault,
+            original_filename='emote_hype.png',
+            file_type='image/png',
+            storage_path=f"vaults/{chibi_vault.id}/emote_hype.png",
+            file_size_bytes=5000000
+        )
+        c_resp = self.client.get(reverse('vault_detail', kwargs={'vault_id': chibi_vault.id}))
+        self.assertContains(c_resp, 'images/vault-chibi.png')
+        self.assertIn('images/vault-chibi.png', c_resp.context['files_json'])
+
+        # 4. Test Album Cover vault
+        album_vault = Vault.objects.create(
+            creator=self.user,
+            title='Album Cover — v3',
+            client_handle='@reverb.fm',
+            price_cents=90000,
+            status='paid'
+        )
+        File.objects.create(
+            vault=album_vault,
+            original_filename='album_art_3000px.png',
+            file_type='image/png',
+            storage_path=f"vaults/{album_vault.id}/album_art_3000px.png",
+            file_size_bytes=5000000
+        )
+        a_resp = self.client.get(reverse('vault_detail', kwargs={'vault_id': album_vault.id}))
+        self.assertContains(a_resp, 'images/vault-album.png')
+        self.assertIn('images/vault-album.png', a_resp.context['files_json'])
+
     def test_public_vault_view(self):
         vault = Vault.objects.create(
             creator=self.user,
-            title='Public Client Vault',
-            client_handle='@client',
-            price_cents=25000,
+            title='Aurora — Ref Sheet',
+            client_handle='@studio.kettle',
+            price_cents=48000,
             status='pending',
             views_count=0
+        )
+        File.objects.create(
+            vault=vault,
+            original_filename='aurora_full_ref.png',
+            file_type='image/png',
+            storage_path=f"vaults/{vault.id}/aurora_full_ref.png",
+            file_size_bytes=2400000
         )
         response = self.client.get(reverse('public_vault', kwargs={'sharing_token': vault.sharing_token}))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'vaults/public_vault.html')
-        self.assertContains(response, 'Public Client Vault')
-        self.assertContains(response, '$250')
+        self.assertContains(response, 'Aurora — Ref Sheet')
+        self.assertContains(response, '$480')
+        self.assertContains(response, 'Low-res preview')
+        self.assertContains(response, 'PREVIEW')
+        self.assertContains(response, 'Pay $480 & unlock files')
+        self.assertContains(response, 'Watermark Protected')
+        self.assertContains(response, 'images/vault-aurora.png')
 
         # Check views count incremented
         vault.refresh_from_db()

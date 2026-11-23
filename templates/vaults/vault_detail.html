@@ -67,20 +67,25 @@
 
       <!-- VAULT TITLE & STATUS HEADER -->
       <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
-        <div>
-          <div class="flex items-center gap-3 mb-1">
-            <h1 class="font-heading font-bold text-[30px] leading-[38px] tracking-[-0.6px] text-[#071a12]">
-              {{ vault.title }}
-            </h1>
-            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-sans font-semibold text-[12px] leading-none {{ vault.badge_styles.0 }} {{ vault.badge_styles.1 }}">
-              {{ vault.status_label }}
-            </span>
+        <div class="flex items-center gap-3.5">
+          <div class="w-[44px] h-[44px] rounded-[10px] overflow-hidden shrink-0 border border-[rgba(7,46,29,0.1)] bg-slate-100 shadow-2xs">
+            <img src="{% static vault.thumbnail %}" alt="{{ vault.title }}" class="w-full h-full object-cover filter blur-[1px]">
           </div>
-          <p class="font-sans text-[14px] text-[rgba(7,46,29,0.55)]">
-            Client: <span class="font-mono text-[#0a4127] font-semibold">{{ vault.client_handle }}</span>
-            · Price: <span class="font-semibold text-[#071a12]">{{ vault.formatted_price }}</span>
-            · Created: <span class="font-mono text-xs">{{ vault.created_at|date:"M d, Y" }}</span>
-          </p>
+          <div>
+            <div class="flex items-center gap-3 mb-1">
+              <h1 class="font-heading font-bold text-[30px] leading-[38px] tracking-[-0.6px] text-[#071a12]">
+                {{ vault.title }}
+              </h1>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full font-sans font-semibold text-[12px] leading-none {{ vault.badge_styles.0 }} {{ vault.badge_styles.1 }}">
+                {{ vault.status_label }}
+              </span>
+            </div>
+            <p class="font-sans text-[14px] text-[rgba(7,46,29,0.55)]">
+              Client: <span class="font-mono text-[#0a4127] font-semibold">{{ vault.client_handle }}</span>
+              · Price: <span class="font-semibold text-[#071a12]">{{ vault.formatted_price }}</span>
+              · Created: <span class="font-mono text-xs">{{ vault.created_at|date:"M d, Y" }}</span>
+            </p>
+          </div>
         </div>
 
         <!-- Quick Client Link Pill -->
@@ -684,7 +689,8 @@ function openFilePreview(file) {
     const imgContainer = document.createElement('div');
     imgContainer.className = 'relative max-w-full rounded-[14px] overflow-hidden border border-[rgba(7,46,29,0.1)] shadow-sm bg-slate-900';
     
-    const imgSrc = file.url || "{% static 'images/demo-preview.png' %}";
+    const vaultThumb = "{% static vault.thumbnail %}";
+    const imgSrc = file.url || vaultThumb || "{% static 'images/demo-preview.png' %}";
     imgContainer.innerHTML = `
       <img src="${imgSrc}" alt="${escapeHtml(file.name)}" class="max-h-[50vh] w-auto mx-auto object-contain">
       <div class="watermark-overlay absolute inset-0 pointer-events-none flex items-center justify-center">

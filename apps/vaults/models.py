@@ -1,4 +1,5 @@
 import uuid
+import os
 from django.db import models
 from django.conf import settings
 
@@ -62,6 +63,38 @@ class Vault(models.Model):
             'draft': ('bg-[rgba(7,46,29,0.08)]', 'text-[rgba(7,46,29,0.55)]'),
         }
         return styles.get(self.status, ('bg-[rgba(7,46,29,0.08)]', 'text-[rgba(7,46,29,0.55)]'))
+
+    @property
+    def thumbnail(self):
+        title_lower = (self.title or '').lower()
+        if 'aurora' in title_lower:
+            return 'images/vault-aurora.png'
+        elif 'guild' in title_lower or 'banner' in title_lower:
+            return 'images/vault-guild.png'
+        elif 'chibi' in title_lower or 'emote' in title_lower:
+            return 'images/vault-chibi.png'
+        elif 'album' in title_lower:
+            return 'images/vault-album.png'
+        elif 'tarot' in title_lower:
+            return 'images/vault-tarot.png'
+
+        for file in self.files.all():
+            if file.preview_path:
+                return file.preview_path
+            fname = (file.original_filename or '').lower()
+            if any(fname.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']):
+                if 'aurora' in fname:
+                    return 'images/vault-aurora.png'
+                elif 'guild' in fname or 'banner' in fname:
+                    return 'images/vault-guild.png'
+                elif 'chibi' in fname or 'emote' in fname:
+                    return 'images/vault-chibi.png'
+                elif 'album' in fname:
+                    return 'images/vault-album.png'
+                elif 'tarot' in fname:
+                    return 'images/vault-tarot.png'
+
+        return 'images/demo-preview.png'
 
     def __str__(self):
         return f"{self.title} ({self.status})"

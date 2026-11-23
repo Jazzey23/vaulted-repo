@@ -3,123 +3,261 @@
 
 {% block title %}{{ vault.title }} — Vaultwork{% endblock %}
 
+{% block extra_head %}
+<style>
+  .watermark-grid {
+    background-image: repeating-linear-gradient(
+      -22deg,
+      rgba(251, 253, 249, 0.04),
+      rgba(251, 253, 249, 0.04) 28px,
+      transparent 28px,
+      transparent 56px
+    );
+  }
+  .active-file-item {
+    ring-width: 2px;
+    border-color: #0c6d38 !important;
+    background-color: #edf7ef !important;
+  }
+</style>
+{% endblock %}
+
 {% block body %}
-<div class="min-h-screen flex flex-col bg-[#f4f7f2] text-[#071a12]">
+<div class="min-h-screen flex flex-col bg-[#072e1d] text-[#fbfdf9] font-sans selection:bg-[#128a45] selection:text-white">
 
   <!-- TOP HEADER -->
-  <header class="sticky top-0 z-40 backdrop-blur-[12px] bg-[rgba(244,247,242,0.85)] border-b border-[rgba(7,46,29,0.1)]">
-    <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between">
-      <div class="flex items-center gap-[10px]">
-        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#072e1d]/90 border-b border-[rgba(251,253,249,0.1)]">
+    <div class="max-w-[1152px] mx-auto px-5 py-4 flex items-center justify-between">
+      <!-- Logo / Brand -->
+      <a href="{% url 'home' %}" class="flex items-center gap-[10px] group">
+        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm group-hover:bg-[#128a45] transition-colors">
           <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
         </div>
-        <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#071a12]">
+        <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#fbfdf9]">
           Vaultwork
         </span>
-      </div>
+      </a>
 
-      <div class="flex items-center gap-2">
-        <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#edf7ef] text-[#0a5530] border border-[#6fc384]/30">
-          Escrow Protected
-        </span>
+      <!-- Right Nav Link -->
+      <div class="flex items-center gap-3">
+        <a
+          href="{% url 'dashboard' %}"
+          class="font-sans font-semibold text-[14px] text-[rgba(251,253,249,0.7)] hover:text-[#fbfdf9] transition-colors"
+        >
+          Dashboard
+        </a>
       </div>
     </div>
   </header>
 
   <!-- MAIN CONTAINER -->
-  <main class="flex-grow py-10 px-5">
-    <div class="max-w-[760px] mx-auto">
+  <main class="flex-grow py-8 px-5">
+    <div class="max-w-[1152px] mx-auto">
 
-      <!-- VAULT HERO -->
-      <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] p-6 sm:p-8 shadow-sm mb-6">
-        <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
-          <div>
-            <span class="text-xs font-mono uppercase tracking-wider text-[#128a45] font-semibold">Deliverables Vault</span>
-            <h1 class="font-heading font-bold text-[28px] sm:text-[34px] leading-[40px] text-[#071a12] pt-1">
-              {{ vault.title }}
-            </h1>
-            <p class="font-sans text-[14px] text-[rgba(7,46,29,0.6)] pt-1">
-              Prepared for <span class="font-mono text-[#0a4127] font-semibold">{{ vault.client_handle }}</span>
-              by <span class="font-semibold text-[#071a12]">{{ vault.creator.profile.display_name|default:vault.creator.email }}</span>
+      <!-- VAULT TITLE & UNLOCK PRICE HEADER -->
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <h1 class="font-heading font-bold text-[28px] sm:text-[34px] leading-[38px] text-[#fbfdf9] tracking-[-0.5px]">
+            {{ vault.title }}
+          </h1>
+          <p class="font-sans text-[14px] text-[rgba(251,253,249,0.5)] pt-1">
+            by <span class="font-medium text-[#fbfdf9]">{{ creator_name }}</span>
+            · delivered <span class="font-mono text-xs">{{ vault.created_at|date:"M d, Y" }}</span>
+            · <span id="headerFilesCount">{{ total_files }} file{{ total_files|pluralize }}</span>
+          </p>
+        </div>
+
+        <!-- Unlock Price Badge -->
+        <div class="backdrop-blur-[8px] bg-[rgba(251,253,249,0.05)] border border-[rgba(251,253,249,0.1)] rounded-[12px] px-4 py-2 text-right">
+          <p class="font-mono text-[10px] uppercase tracking-[0.5px] text-[#6fc384]">Unlock price</p>
+          <p class="font-heading font-bold text-[24px] sm:text-[28px] text-[#fbfdf9] leading-tight">
+            {{ vault.formatted_price }}
+          </p>
+        </div>
+      </div>
+
+      <!-- TWO COLUMN WORKSPACE -->
+      <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-6 items-start">
+
+        <!-- LEFT COLUMN: WATERMARKED LOWERED RESOLUTION PREVIEW -->
+        <div class="bg-[#fbfdf9] border border-[rgba(251,253,249,0.1)] rounded-[24px] p-4 sm:p-5 shadow-2xl flex flex-col justify-between">
+          <div class="bg-[#d3ecd8] rounded-[16px] overflow-hidden relative min-h-[380px] sm:min-h-[430px] flex items-center justify-center">
+
+            <!-- PREVIEW IMAGE DISPLAY (WATERMARKED & LOWERED RESOLUTION) -->
+            <div id="imagePreviewContainer" class="relative w-full h-full flex items-center justify-center overflow-hidden">
+              <img
+                id="clientPreviewImg"
+                src="{% static demo_preview_image %}"
+                alt="Vault preview"
+                class="w-full h-full object-cover filter blur-[2px] transition-all duration-300 pointer-events-none select-none max-h-[460px]"
+              >
+
+              <!-- REPEATING WATERMARK GRID PATTERN (MATCHING FIGMA DIAGONAL PATTERN) -->
+              <div class="watermark-grid absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
+                <div class="transform -rotate-22 flex flex-col items-center justify-center gap-6 sm:gap-8 opacity-75 scale-110">
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.3)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.3)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.3)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.3)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.3)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.3)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Top Left Low-Res Preview Pill Badge -->
+              <div class="absolute top-3 left-3 backdrop-blur-[8px] bg-[rgba(7,46,29,0.85)] border border-white/10 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#6fc384] animate-pulse"></span>
+                <span class="font-sans font-semibold text-[11px] text-[#fbfdf9]">Low-res preview</span>
+              </div>
+
+              <!-- Bottom Details Overlay Bar -->
+              <div class="absolute bottom-3 left-3 right-3 backdrop-blur-[8px] bg-[rgba(7,46,29,0.85)] border border-white/10 px-3.5 py-2 rounded-[10px] text-xs font-mono text-[rgba(251,253,249,0.85)] flex items-center justify-between shadow-sm">
+                <span id="previewActiveFilename" class="truncate max-w-[200px] font-semibold">aurora_full_ref.png</span>
+                <span class="text-[11px] text-[#6fc384] shrink-0">🔒 4K Master Unlocks On Payment</span>
+              </div>
+            </div>
+
+            <!-- NON-IMAGE / LOCKED PREVIEW FALLBACK CONTAINER -->
+            <div id="unsupportedPreviewContainer" class="hidden flex-col items-center justify-center p-8 text-center text-[#071a12]">
+              <div class="w-16 h-16 rounded-[16px] bg-[#edf7ef] border border-[#6fc384]/40 flex items-center justify-center mb-4">
+                <span id="unsupportedExtBadge" class="font-mono font-bold text-[18px] text-[#0a5530] uppercase">DOC</span>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 mb-2">
+                Locked & Encrypted
+              </span>
+              <h3 id="unsupportedFilename" class="font-heading font-bold text-[17px] text-[#071a12] mb-1">
+                filename.ext
+              </h3>
+              <p class="font-sans text-[13px] leading-[20px] text-[rgba(7,46,29,0.65)] max-w-xs">
+                This deliverable file is secured in the vault. Full original files release automatically in the uncompressed client ZIP archive upon payment.
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: DIRECTORY TREE & CHECKOUT -->
+        <div class="flex flex-col gap-6">
+
+          <!-- CARD 1: DELIVERABLES DIRECTORY TREE -->
+          <div class="bg-[#fbfdf9] text-[#071a12] border border-[rgba(251,253,249,0.1)] rounded-[24px] overflow-hidden shadow-2xl">
+            <!-- Navigation Header / Breadcrumbs -->
+            <div class="border-b border-[rgba(7,46,29,0.08)] px-4 py-3 bg-[#f4f7f2]/60 flex items-center justify-between">
+              <div id="breadcrumbsContainer" class="flex items-center gap-2 font-sans text-[13px] overflow-x-auto py-0.5">
+                <!-- Rendered via JS -->
+              </div>
+              <span class="text-[11px] font-mono text-[rgba(7,46,29,0.45)]">Click to preview</span>
+            </div>
+
+            <!-- Content Area -->
+            <div class="p-4 sm:p-5 max-h-[360px] overflow-y-auto">
+              <!-- Folders Section -->
+              <div id="foldersSection" class="mb-4">
+                <h4 class="font-mono text-[11px] font-semibold uppercase tracking-[0.55px] text-[rgba(7,46,29,0.4)] mb-2">Folders</h4>
+                <div id="foldersList" class="space-y-2"></div>
+              </div>
+
+              <!-- Files Section -->
+              <div id="filesSection">
+                <h4 class="font-mono text-[11px] font-semibold uppercase tracking-[0.55px] text-[rgba(7,46,29,0.4)] mb-2">Files</h4>
+                <div id="filesList" class="space-y-2"></div>
+              </div>
+            </div>
+
+            <!-- Footer Stats -->
+            <div class="border-t border-[rgba(7,46,29,0.08)] px-4 py-2.5 font-mono text-[11px] text-[rgba(7,46,29,0.45)] bg-[#f4f7f2]/30 flex items-center justify-between">
+              <span id="footerStatsLabel">{{ total_files }} file{{ total_files|pluralize }} total · {{ total_size|filesizeformat }}</span>
+              <span class="text-[#0c6d38] font-sans font-medium">✓ Watermark Protected</span>
+            </div>
+          </div>
+
+          <!-- CARD 2: ESCROW CHECKOUT CTA -->
+          <div class="backdrop-blur-[8px] bg-[rgba(251,253,249,0.05)] border border-[rgba(251,253,249,0.1)] rounded-[24px] p-6 text-left">
+            <p class="font-sans text-[14px] leading-[20px] text-[rgba(251,253,249,0.7)] mb-4">
+              Preview every file for free. Pay once to unlock full-resolution downloads and the commercial license.
+            </p>
+
+            {% if vault.status == 'released' or vault.status == 'paid' %}
+              <div class="w-full py-3.5 px-4 rounded-[12px] bg-[#0c6d38] text-white font-sans font-semibold text-[15px] shadow-md flex items-center justify-center gap-2">
+                <span>✓ Paid & Unlocked</span>
+              </div>
+            {% else %}
+              <button
+                type="button"
+                onclick="alert('Escrow payment flow simulation: Deliverables unlock immediately upon Stripe checkout!')"
+                class="w-full py-3.5 px-4 rounded-[12px] bg-[#128a45] hover:bg-[#0c6d38] text-[#072e1d] hover:text-[#fbfdf9] font-sans font-semibold text-[15px] shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer group"
+              >
+                <img src="{% static 'icons/lock.svg' %}" alt="" class="w-4 h-4">
+                <span>Pay {{ vault.formatted_price }} & unlock files</span>
+              </button>
+            {% endif %}
+
+            <p class="font-sans text-[12px] text-[rgba(251,253,249,0.45)] text-center pt-3">
+              Files release the moment payment clears.
             </p>
           </div>
 
-          <div class="text-right">
-            <span class="text-xs font-mono uppercase text-[rgba(7,46,29,0.45)]">Unlock Price</span>
-            <p class="font-heading font-bold text-[32px] text-[#0a5530]">{{ vault.formatted_price }}</p>
-          </div>
         </div>
 
-        {% if vault.description %}
-          <p class="font-sans text-[14px] leading-[22px] text-[rgba(7,46,29,0.7)] pt-2 border-t border-[rgba(7,46,29,0.08)] mt-3">
-            {{ vault.description }}
-          </p>
-        {% endif %}
-
-        <div class="mt-6 pt-5 border-t border-[rgba(7,46,29,0.08)] flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-2 text-xs font-mono text-[rgba(7,46,29,0.55)]">
-            <span>{{ total_files }} file{% if total_files != 1 %}s{% endif %}</span>
-            <span>·</span>
-            <span>{{ total_size|filesizeformat }}</span>
-            <span>·</span>
-            <span>Watermarked Previews</span>
-          </div>
-
-          {% if vault.status == 'released' or vault.status == 'paid' %}
-            <span class="px-5 py-2.5 rounded-full font-sans font-semibold text-[14px] bg-[#0c6d38] text-white shadow-sm">
-              ✓ Unlocked & Paid
-            </span>
-          {% else %}
-            <button
-              type="button"
-              onclick="alert('Escrow payment flow simulation: Deliverables unlock immediately upon Stripe checkout!')"
-              class="px-6 py-2.5 rounded-full font-sans font-semibold text-[14px] bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] shadow-sm transition-all cursor-pointer flex items-center gap-2"
-            >
-              <span>Unlock all files — {{ vault.formatted_price }}</span>
-              <span>→</span>
-            </button>
-          {% endif %}
-        </div>
       </div>
 
-      <!-- FILE TREE EXPLORER -->
-      <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] shadow-sm overflow-hidden p-6">
-        <h3 class="font-heading font-bold text-[18px] text-[#071a12] mb-1">Included Deliverables</h3>
-        <p class="font-sans text-[13px] text-[rgba(7,46,29,0.55)] mb-5">Browse the folder hierarchy and watermarked file contents.</p>
-
-        <!-- Breadcrumbs -->
-        <div id="breadcrumbsContainer" class="flex items-center gap-2 font-sans text-[14px] pb-4 border-b border-[rgba(7,46,29,0.08)] mb-5 overflow-x-auto">
-          <!-- Rendered via JS -->
-        </div>
-
-        <!-- FOLDERS -->
-        <div id="foldersSection" class="mb-5">
-          <h4 class="font-mono text-[11px] font-semibold uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)] mb-2.5">Folders</h4>
-          <div id="foldersList" class="space-y-2"></div>
-        </div>
-
-        <!-- FILES -->
-        <div id="filesSection">
-          <h4 class="font-mono text-[11px] font-semibold uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)] mb-2.5">Files</h4>
-          <div id="filesList" class="space-y-2"></div>
-        </div>
-      </div>
+      <!-- FOOTER -->
+      <footer class="text-center py-8">
+        <p class="font-mono text-[12px] text-[rgba(251,253,249,0.4)]">
+          Secured by Vaultwork · files never leave the vault until payment clears
+        </p>
+      </footer>
 
     </div>
   </main>
 </div>
 
-<!-- CLIENT VIEW JS -->
+<!-- CLIENT TREE JAVASCRIPT LOGIC -->
 <script>
 const folders = JSON.parse('{{ folders_json|escapejs }}');
 const files = JSON.parse('{{ files_json|escapejs }}');
+const fallbackPreviewImg = "{% static demo_preview_image %}";
 let currentFolderId = null;
+let activeFileId = null;
 
 const breadcrumbsContainer = document.getElementById('breadcrumbsContainer');
 const foldersSection = document.getElementById('foldersSection');
 const foldersList = document.getElementById('foldersList');
 const filesSection = document.getElementById('filesSection');
 const filesList = document.getElementById('filesList');
+const footerStatsLabel = document.getElementById('footerStatsLabel');
+
+// Preview Display Elements
+const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+const clientPreviewImg = document.getElementById('clientPreviewImg');
+const previewActiveFilename = document.getElementById('previewActiveFilename');
+const unsupportedPreviewContainer = document.getElementById('unsupportedPreviewContainer');
+const unsupportedExtBadge = document.getElementById('unsupportedExtBadge');
+const unsupportedFilename = document.getElementById('unsupportedFilename');
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return '0 B';
@@ -149,24 +287,61 @@ function renderBreadcrumbs() {
 
   const rootBtn = document.createElement('button');
   rootBtn.type = 'button';
-  rootBtn.className = `font-medium cursor-pointer ${path.length === 0 ? 'text-[#071a12] font-semibold' : 'text-[rgba(7,46,29,0.55)] hover:text-[#0c6d38]'}`;
-  rootBtn.textContent = 'Vault root';
+  rootBtn.className = `flex items-center gap-1.5 font-sans text-[13px] font-semibold cursor-pointer transition-colors ${
+    path.length === 0 ? 'text-[#0a4127]' : 'text-[rgba(7,46,29,0.55)] hover:text-[#0c6d38]'
+  }`;
+  rootBtn.innerHTML = `
+    <img src="{% static 'icons/folder.svg' %}" class="w-3.5 h-3.5 text-[#0c6d38]" alt="">
+    <span>Vault root</span>
+  `;
   rootBtn.addEventListener('click', () => { currentFolderId = null; renderTree(); });
   breadcrumbsContainer.appendChild(rootBtn);
 
   path.forEach((folder, idx) => {
     const sep = document.createElement('span');
-    sep.className = 'text-[rgba(7,46,29,0.3)] font-mono text-xs';
+    sep.className = 'text-[rgba(7,46,29,0.3)] font-mono text-xs select-none';
     sep.textContent = '/';
     breadcrumbsContainer.appendChild(sep);
 
     const segBtn = document.createElement('button');
     segBtn.type = 'button';
-    segBtn.className = `font-medium cursor-pointer ${idx === path.length - 1 ? 'text-[#071a12] font-semibold' : 'text-[rgba(7,46,29,0.55)] hover:text-[#0c6d38]'}`;
+    segBtn.className = `font-sans text-[13px] font-medium cursor-pointer transition-colors ${
+      idx === path.length - 1 ? 'text-[#071a12] font-semibold' : 'text-[rgba(7,46,29,0.55)] hover:text-[#0c6d38]'
+    }`;
     segBtn.textContent = folder.name;
     segBtn.addEventListener('click', () => { currentFolderId = folder.id; renderTree(); });
     breadcrumbsContainer.appendChild(segBtn);
   });
+}
+
+function selectFile(file) {
+  activeFileId = file.id;
+
+  // Update selection UI
+  document.querySelectorAll('.client-file-item').forEach(el => {
+    el.classList.remove('ring-2', 'ring-[#0c6d38]', 'bg-[#edf7ef]', 'border-[#0c6d38]');
+    el.classList.add('bg-[#f4f7f2]');
+  });
+  const currentCard = document.getElementById('file-row-' + file.id);
+  if (currentCard) {
+    currentCard.classList.remove('bg-[#f4f7f2]');
+    currentCard.classList.add('ring-2', 'ring-[#0c6d38]', 'bg-[#edf7ef]', 'border-[#0c6d38]');
+  }
+
+  const ext = getFileExtension(file.name).toLowerCase();
+  const imageExts = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
+
+  if (imageExts.includes(ext) || file.url || file.preview_url) {
+    imagePreviewContainer.classList.remove('hidden');
+    unsupportedPreviewContainer.classList.add('hidden');
+    clientPreviewImg.src = file.preview_url || file.url || fallbackPreviewImg;
+    previewActiveFilename.textContent = file.name;
+  } else {
+    imagePreviewContainer.classList.add('hidden');
+    unsupportedPreviewContainer.classList.remove('hidden');
+    unsupportedExtBadge.textContent = ext.toUpperCase();
+    unsupportedFilename.textContent = file.name;
+  }
 }
 
 function renderTree() {
@@ -174,16 +349,17 @@ function renderTree() {
   const currentSubfolders = folders.filter(f => f.parentId === currentFolderId);
   const currentFiles = files.filter(f => f.folderId === currentFolderId);
 
+  // Subfolders
   if (currentSubfolders.length > 0) {
     foldersSection.classList.remove('hidden');
     foldersList.innerHTML = '';
     currentSubfolders.forEach(f => {
       const card = document.createElement('div');
-      card.className = 'rounded-[12px] bg-[#f4f7f2]/70 border border-[rgba(7,46,29,0.08)] px-4 py-3 flex items-center justify-between hover:bg-[#edf7ef] cursor-pointer transition-colors';
+      card.className = 'rounded-[12px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.08)] px-3.5 py-2.5 flex items-center justify-between hover:bg-[#edf7ef] hover:border-[#6fc384] cursor-pointer transition-all';
       card.innerHTML = `
         <div class="flex items-center gap-3">
           <img src="{% static 'icons/folder.svg' %}" alt="" class="w-4 h-4 text-[#0c6d38]">
-          <span class="font-heading font-bold text-[14px] text-[#071a12]">${f.name}</span>
+          <span class="font-sans font-medium text-[13px] text-[#071a12]">${f.name}</span>
         </div>
         <span class="text-xs text-[rgba(7,46,29,0.4)]">→</span>
       `;
@@ -194,20 +370,47 @@ function renderTree() {
     foldersSection.classList.add('hidden');
   }
 
+  // Files
   if (currentFiles.length > 0) {
     filesSection.classList.remove('hidden');
     filesList.innerHTML = '';
-    currentFiles.forEach(f => {
+    currentFiles.forEach((f, idx) => {
       const ext = getFileExtension(f.name);
+      const isSelected = activeFileId ? f.id === activeFileId : idx === 0;
+      if (isSelected && !activeFileId) {
+        selectFile(f);
+      }
+
       const card = document.createElement('div');
-      card.className = 'rounded-[12px] bg-[#f4f7f2]/70 border border-[rgba(7,46,29,0.08)] px-4 py-3 flex items-center justify-between';
+      card.id = 'file-row-' + f.id;
+      card.className = `client-file-item rounded-[12px] border border-[rgba(7,46,29,0.08)] px-3.5 py-2.5 flex items-center justify-between hover:border-[#0c6d38] transition-all cursor-pointer ${
+        isSelected ? 'ring-2 ring-[#0c6d38] bg-[#edf7ef] border-[#0c6d38]' : 'bg-[#f4f7f2]'
+      }`;
+
+      const imageExts = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
+      const isImg = imageExts.includes(ext.toLowerCase());
+      const previewStatusText = isImg ? 'Watermarked preview' : 'Locked';
+
       card.innerHTML = `
         <div class="flex items-center gap-3 min-w-0">
-          <span class="px-2 py-0.5 rounded-[6px] bg-[#d3ecd8] text-[#0a5530] font-mono font-bold text-[11px] uppercase">${ext}</span>
-          <span class="font-sans font-semibold text-[14px] text-[#071a12] truncate">${f.name}</span>
+          <span class="px-2 py-0.5 rounded-[6px] bg-[rgba(12,109,56,0.1)] text-[#0a5530] font-mono font-bold text-[10px] uppercase shrink-0">
+            ${ext}
+          </span>
+          <span class="font-sans font-medium text-[13px] text-[#071a12] truncate">
+            ${f.name}
+          </span>
         </div>
-        <span class="font-mono text-xs text-[rgba(7,46,29,0.5)]">${formatBytes(f.size)}</span>
+        <div class="flex items-center gap-2 shrink-0 font-mono text-[11px] text-[rgba(7,46,29,0.5)]">
+          <span>${formatBytes(f.size)}</span>
+          <span>·</span>
+          <span class="${isImg ? 'text-[#0c6d38] font-semibold' : ''}">${previewStatusText}</span>
+        </div>
       `;
+
+      card.addEventListener('click', () => {
+        selectFile(f);
+      });
+
       filesList.appendChild(card);
     });
   } else {
@@ -215,6 +418,11 @@ function renderTree() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', renderTree);
+document.addEventListener('DOMContentLoaded', () => {
+  renderTree();
+  if (files.length > 0 && !activeFileId) {
+    selectFile(files[0]);
+  }
+});
 </script>
 {% endblock %}
