@@ -1,4 +1,7 @@
 import json
+import os
+import shutil
+from django.conf import settings
 from django.test import TestCase, Client
 from django.urls import reverse
 from apps.accounts.models import CustomUser
@@ -15,6 +18,11 @@ class VaultsViewTests(TestCase):
         if hasattr(self.user, 'profile'):
             self.user.profile.display_name = 'Remy'
             self.user.profile.save()
+
+    def tearDown(self):
+        media_vaults = os.path.join(settings.MEDIA_ROOT, 'vaults')
+        if os.path.exists(media_vaults):
+            shutil.rmtree(media_vaults, ignore_errors=True)
 
     def test_home_page_renders_ok(self):
         response = self.client.get(reverse('home'))
@@ -209,6 +217,44 @@ class VaultsViewTests(TestCase):
         a_resp = self.client.get(reverse('vault_detail', kwargs={'vault_id': album_vault.id}))
         self.assertContains(a_resp, 'images/vault-album.png')
         self.assertIn('images/vault-album.png', a_resp.context['files_json'])
+
+    def test_upload_actual_image_file_previews_correctly(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        
+        # Test creating vault with real uploaded file
+        img_content = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82'
+        uploaded = SimpleUploadedFile("custom_commission.png", img_content, content_type="image/png")
+        
+        files_meta = [{'name': 'custom_commission.png', 'size': len(img_content), 'folderId': None}]
+        
+        response = self.client.post(reverse('create_vault'), {
+            'title': 'Custom Artwork Project',
+            'client_handle': '@artclient',
+            'price': '350.00',
+            'files_meta': json.dumps(files_meta),
+            'tree_structure': '[]',
+            'uploaded_files': uploaded
+        })
+        
+        vault = Vault.objects.get(title='Custom Artwork Project')
+        self.assertRedirects(response, reverse('vault_detail', kwargs={'vault_id': vault.id}))
+        
+        # Open vault in creator side
+        detail_resp = self.client.get(reverse('vault_detail', kwargs={'vault_id': vault.id}))
+        self.assertEqual(detail_resp.status_code, 200)
+        files_json = detail_resp.context['files_json']
+        self.assertIn('/media/vaults/', files_json)
+        self.assertIn('custom_commission.png', files_json)
+
+        # Also test direct upload in vault_detail POST
+        uploaded_extra = SimpleUploadedFile("extra_sketch.png", img_content, content_type="image/png")
+        post_resp = self.client.post(reverse('vault_detail', kwargs={'vault_id': vault.id}), {
+            'files': uploaded_extra
+        })
+        self.assertRedirects(post_resp, reverse('vault_detail', kwargs={'vault_id': vault.id}))
+        detail_resp2 = self.client.get(reverse('vault_detail', kwargs={'vault_id': vault.id}))
+        self.assertIn('extra_sketch.png', detail_resp2.context['files_json'])
 
     def test_public_vault_view(self):
         vault = Vault.objects.create(
