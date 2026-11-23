@@ -509,6 +509,13 @@ def seed_demo_vaults_view(request):
                 'files': [],
             },
         ]
+        static_img_map = {
+            'Aurora — Ref Sheet': 'static/images/vault-aurora.png',
+            'Guild Banner Set': 'static/images/vault-guild.png',
+            'Chibi Emote Pack': 'static/images/vault-chibi.png',
+            'Album Cover — v3': 'static/images/vault-album.png',
+            'Tarot Deck (22)': 'static/images/vault-tarot.png',
+        }
         created_count = 0
         for item in demo_data:
             vault, created = Vault.objects.get_or_create(
@@ -524,12 +531,28 @@ def seed_demo_vaults_view(request):
             )
             if created:
                 created_count += 1
+                static_img_path = static_img_map.get(item['title'])
+                img_bytes = None
+                if static_img_path and os.path.exists(static_img_path):
+                    with open(static_img_path, 'rb') as f_img:
+                        img_bytes = f_img.read()
+
                 for fname in item['files']:
+                    save_path = f"vaults/{vault.id}/{fname}"
+                    is_img = fname.endswith('.png')
+                    actual_path = save_path
+                    if is_img and img_bytes:
+                        try:
+                            actual_path = default_storage.save(save_path, ContentFile(img_bytes))
+                        except Exception:
+                            actual_path = save_path
+
                     File.objects.create(
                         vault=vault,
                         original_filename=fname,
-                        file_type='image/png' if fname.endswith('.png') else 'application/octet-stream',
-                        storage_path=f"vaults/{vault.id}/{fname}",
+                        file_type='image/png' if is_img else 'application/octet-stream',
+                        storage_path=actual_path,
+                        preview_path=actual_path if is_img else None,
                         file_size_bytes=1024 * 1024 * 5,
                         preview_status='completed'
                     )
