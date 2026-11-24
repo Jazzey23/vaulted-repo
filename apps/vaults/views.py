@@ -81,18 +81,10 @@ def dashboard(request):
         'active_sub': active_sub,
     }
 
-    sample_thumbs = [
-        'images/vault-aurora.png',
-        'images/vault-guild.png',
-        'images/vault-chibi.png',
-        'images/vault-album.png',
-        'images/vault-tarot.png',
-    ]
-
     vaults_list = []
-    for idx, v in enumerate(user_vaults):
+    for v in user_vaults:
         badge_bg, badge_text = v.badge_styles
-        thumb = sample_thumbs[idx % len(sample_thumbs)]
+        thumb = v.thumbnail
         client_link = request.build_absolute_uri(reverse('public_vault', kwargs={'sharing_token': v.sharing_token}))
         vaults_list.append({
             'id': str(v.id),
@@ -228,23 +220,46 @@ def create_vault(request):
                 save_path = f"vaults/{vault.id}/{fname}"
 
                 if real_file:
-                    default_storage.save(save_path, ContentFile(real_file.read()))
+                    actual_path = default_storage.save(save_path, ContentFile(real_file.read()))
                     file_size = real_file.size
                     file_type = real_file.content_type[:50] if hasattr(real_file, 'content_type') and real_file.content_type else os.path.splitext(fname)[1][1:] or 'file'
                 else:
+                    actual_path = save_path
                     file_size = fsize
                     ext = os.path.splitext(fname)[1]
                     file_type = ext[1:] if ext else 'file'
+
+                is_image = file_type.startswith('image') or os.path.splitext(fname)[1].lower() in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']
 
                 File.objects.create(
                     vault=vault,
                     folder=db_folder,
                     original_filename=fname,
                     file_type=file_type[:50],
-                    storage_path=save_path,
+                    storage_path=actual_path,
+                    preview_path=actual_path if is_image and real_file else None,
                     file_size_bytes=file_size,
                     preview_status='completed'
                 )
+
+            if not files_meta and uploaded_files:
+                for real_file in uploaded_files:
+                    fname = real_file.name
+                    save_path = f"vaults/{vault.id}/{fname}"
+                    actual_path = default_storage.save(save_path, ContentFile(real_file.read()))
+                    file_size = real_file.size
+                    file_type = real_file.content_type[:50] if hasattr(real_file, 'content_type') and real_file.content_type else os.path.splitext(fname)[1][1:] or 'file'
+                    is_image = file_type.startswith('image') or os.path.splitext(fname)[1].lower() in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']
+                    File.objects.create(
+                        vault=vault,
+                        folder=None,
+                        original_filename=fname,
+                        file_type=file_type[:50],
+                        storage_path=actual_path,
+                        preview_path=actual_path if is_image else None,
+                        file_size_bytes=file_size,
+                        preview_status='completed'
+                    )
 
         messages.success(request, f"Vault \"{vault.title}\" created successfully!")
         return redirect('vault_detail', vault_id=vault.id)
@@ -256,13 +271,39 @@ def create_vault(request):
 def vault_detail(request, vault_id):
     vault = get_object_or_404(Vault, id=vault_id, creator=request.user)
 
+    if request.method == 'POST':
+        uploaded_files = request.FILES.getlist('uploaded_files') or request.FILES.getlist('files')
+        folder_id = request.POST.get('folder_id')
+        folder_obj = None
+        if folder_id:
+            try:
+                folder_obj = vault.folders.filter(id=int(folder_id)).first()
+            except (ValueError, TypeError):
+                folder_obj = None
+        for f in uploaded_files:
+            save_path = f"vaults/{vault.id}/{f.name}"
+            actual_path = default_storage.save(save_path, ContentFile(f.read()))
+            ext = os.path.splitext(f.name)[1].lower()
+            file_type = f.content_type[:50] if hasattr(f, 'content_type') and f.content_type else ext[1:] or 'file'
+            is_image = file_type.startswith('image') or ext in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']
+            File.objects.create(
+                vault=vault,
+                folder=folder_obj,
+                original_filename=f.name,
+                file_type=file_type[:50],
+                storage_path=actual_path,
+                preview_path=actual_path if is_image else None,
+                file_size_bytes=f.size,
+                preview_status='completed'
+            )
+        messages.success(request, f"Uploaded {len(uploaded_files)} file(s) successfully.")
+        return redirect('vault_detail', vault_id=vault.id)
 
     folder_file_count_subquery = File.objects.filter(folder=OuterRef('pk')) \
         .values('folder') \
         .annotate(cnt=Count('id')) \
         .values('cnt')
 
-    
     folders_qs = vault.folders.all() \
         .select_related('parent_folder') \
         .annotate(
@@ -285,8 +326,27 @@ def vault_detail(request, vault_id):
     files_data = []
     for file in files_qs:
         file_url = None
-        if file.storage_path and default_storage.exists(file.storage_path):
-            file_url = f"{settings.MEDIA_URL}{file.storage_path}"
+        if file.preview_path and default_storage.exists(file.preview_path):
+            file_url = f"/media/{file.preview_path.lstrip('/')}"
+        elif file.storage_path and default_storage.exists(file.storage_path):
+            file_url = f"/media/{file.storage_path.lstrip('/')}"
+        else:
+            fname_lower = (file.original_filename or '').lower()
+            v_title_lower = (vault.title or '').lower()
+            if 'aurora' in fname_lower or 'aurora' in v_title_lower:
+                file_url = "/static/images/vault-aurora.png"
+            elif 'banner' in fname_lower or 'guild' in fname_lower or 'guild' in v_title_lower:
+                file_url = "/static/images/vault-guild.png"
+            elif 'emote' in fname_lower or 'chibi' in fname_lower or 'chibi' in v_title_lower:
+                file_url = "/static/images/vault-chibi.png"
+            elif 'album' in fname_lower or 'album' in v_title_lower:
+                file_url = "/static/images/vault-album.png"
+            elif 'tarot' in fname_lower or 'tarot' in v_title_lower:
+                file_url = "/static/images/vault-tarot.png"
+            elif any(fname_lower.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']):
+                thumb = vault.thumbnail
+                file_url = f"/static/{thumb}" if thumb and not thumb.startswith('/') else (thumb or "/static/images/demo-preview.png")
+
         files_data.append({
             'id': str(file.id),
             'name': file.original_filename,
@@ -367,8 +427,27 @@ def public_vault_view(request, sharing_token):
     files_data = []
     for file in files_qs:
         file_url = None
-        if file.storage_path and default_storage.exists(file.storage_path):
-            file_url = f"{settings.MEDIA_URL}{file.storage_path}"
+        if file.preview_path and default_storage.exists(file.preview_path):
+            file_url = f"/media/{file.preview_path.lstrip('/')}"
+        elif file.storage_path and default_storage.exists(file.storage_path):
+            file_url = f"/media/{file.storage_path.lstrip('/')}"
+        else:
+            fname_lower = (file.original_filename or '').lower()
+            v_title_lower = (vault.title or '').lower()
+            if 'aurora' in fname_lower or 'aurora' in v_title_lower:
+                file_url = "/static/images/vault-aurora.png"
+            elif 'banner' in fname_lower or 'guild' in fname_lower or 'guild' in v_title_lower:
+                file_url = "/static/images/vault-guild.png"
+            elif 'emote' in fname_lower or 'chibi' in fname_lower or 'chibi' in v_title_lower:
+                file_url = "/static/images/vault-chibi.png"
+            elif 'album' in fname_lower or 'album' in v_title_lower:
+                file_url = "/static/images/vault-album.png"
+            elif 'tarot' in fname_lower or 'tarot' in v_title_lower:
+                file_url = "/static/images/vault-tarot.png"
+            elif any(fname_lower.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']):
+                thumb = vault.thumbnail
+                file_url = f"/static/{thumb}" if thumb and not thumb.startswith('/') else (thumb or "/static/images/demo-preview.png")
+
         files_data.append({
             'id': str(file.id),
             'name': file.original_filename,
@@ -376,12 +455,35 @@ def public_vault_view(request, sharing_token):
             'folderId': str(file.folder_id) if file.folder_id else None,
             'type': file.file_type or '',
             'url': file_url,
+            'preview_status': file.preview_status,
         })
 
     total_size = sum(f.file_size_bytes or 0 for f in files_qs)
 
+    vault_title_lower = vault.title.lower()
+    if 'aurora' in vault_title_lower:
+        demo_preview_image = 'images/vault-aurora.png'
+    elif 'guild' in vault_title_lower or 'banner' in vault_title_lower:
+        demo_preview_image = 'images/vault-guild.png'
+    elif 'chibi' in vault_title_lower or 'emote' in vault_title_lower:
+        demo_preview_image = 'images/vault-chibi.png'
+    elif 'album' in vault_title_lower:
+        demo_preview_image = 'images/vault-album.png'
+    elif 'tarot' in vault_title_lower:
+        demo_preview_image = 'images/vault-tarot.png'
+    else:
+        demo_preview_image = 'images/vault-aurora.png'
+
+    creator_name = (
+        vault.creator.profile.display_name
+        if hasattr(vault.creator, 'profile') and vault.creator.profile.display_name
+        else (f"@{vault.creator.username}" if vault.creator.username else vault.creator.email)
+    )
+
     context = {
         'vault': vault,
+        'creator_name': creator_name,
+        'demo_preview_image': demo_preview_image,
         'folders_json': json.dumps(folders_data),
         'files_json': json.dumps(files_data),
         'total_files': files_qs.count(),
@@ -437,6 +539,13 @@ def seed_demo_vaults_view(request):
                 'files': [],
             },
         ]
+        static_img_map = {
+            'Aurora — Ref Sheet': 'static/images/vault-aurora.png',
+            'Guild Banner Set': 'static/images/vault-guild.png',
+            'Chibi Emote Pack': 'static/images/vault-chibi.png',
+            'Album Cover — v3': 'static/images/vault-album.png',
+            'Tarot Deck (22)': 'static/images/vault-tarot.png',
+        }
         created_count = 0
         for item in demo_data:
             vault, created = Vault.objects.get_or_create(
@@ -452,12 +561,28 @@ def seed_demo_vaults_view(request):
             )
             if created:
                 created_count += 1
+                static_img_path = static_img_map.get(item['title'])
+                img_bytes = None
+                if static_img_path and os.path.exists(static_img_path):
+                    with open(static_img_path, 'rb') as f_img:
+                        img_bytes = f_img.read()
+
                 for fname in item['files']:
+                    save_path = f"vaults/{vault.id}/{fname}"
+                    is_img = fname.endswith('.png')
+                    actual_path = save_path
+                    if is_img and img_bytes:
+                        try:
+                            actual_path = default_storage.save(save_path, ContentFile(img_bytes))
+                        except Exception:
+                            actual_path = save_path
+
                     File.objects.create(
                         vault=vault,
                         original_filename=fname,
-                        file_type='image/png' if fname.endswith('.png') else 'application/octet-stream',
-                        storage_path=f"vaults/{vault.id}/{fname}",
+                        file_type='image/png' if is_img else 'application/octet-stream',
+                        storage_path=actual_path,
+                        preview_path=actual_path if is_img else None,
                         file_size_bytes=1024 * 1024 * 5,
                         preview_status='completed'
                     )

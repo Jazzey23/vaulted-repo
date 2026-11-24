@@ -67,20 +67,25 @@
 
       <!-- VAULT TITLE & STATUS HEADER -->
       <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
-        <div>
-          <div class="flex items-center gap-3 mb-1">
-            <h1 class="font-heading font-bold text-[30px] leading-[38px] tracking-[-0.6px] text-[#071a12]">
-              {{ vault.title }}
-            </h1>
-            <span class="inline-flex items-center px-2.5 py-1 rounded-full font-sans font-semibold text-[12px] leading-none {{ vault.badge_styles.0 }} {{ vault.badge_styles.1 }}">
-              {{ vault.status_label }}
-            </span>
+        <div class="flex items-center gap-3.5">
+          <div class="w-[44px] h-[44px] rounded-[10px] overflow-hidden shrink-0 border border-[rgba(7,46,29,0.1)] bg-slate-100 shadow-2xs">
+            <img src="{% static vault.thumbnail %}" alt="{{ vault.title }}" class="w-full h-full object-cover filter blur-[1px]">
           </div>
-          <p class="font-sans text-[14px] text-[rgba(7,46,29,0.55)]">
-            Client: <span class="font-mono text-[#0a4127] font-semibold">{{ vault.client_handle }}</span>
-            · Price: <span class="font-semibold text-[#071a12]">{{ vault.formatted_price }}</span>
-            · Created: <span class="font-mono text-xs">{{ vault.created_at|date:"M d, Y" }}</span>
-          </p>
+          <div>
+            <div class="flex items-center gap-3 mb-1">
+              <h1 class="font-heading font-bold text-[30px] leading-[38px] tracking-[-0.6px] text-[#071a12]">
+                {{ vault.title }}
+              </h1>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full font-sans font-semibold text-[12px] leading-none {{ vault.badge_styles.0 }} {{ vault.badge_styles.1 }}">
+                {{ vault.status_label }}
+              </span>
+            </div>
+            <p class="font-sans text-[14px] text-[rgba(7,46,29,0.55)]">
+              Client: <span class="font-mono text-[#0a4127] font-semibold">{{ vault.client_handle }}</span>
+              · Price: <span class="font-semibold text-[#071a12]">{{ vault.formatted_price }}</span>
+              · Created: <span class="font-mono text-xs">{{ vault.created_at|date:"M d, Y" }}</span>
+            </p>
+          </div>
         </div>
 
         <!-- Quick Client Link Pill -->
@@ -137,8 +142,24 @@
               <!-- Rendered via JS -->
             </div>
 
-            <div class="text-xs font-mono text-[rgba(7,46,29,0.5)]">
-              Click any file for preview
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-mono text-[rgba(7,46,29,0.5)]">
+                Click any file for preview
+              </span>
+              <form id="detailUploadForm" method="post" enctype="multipart/form-data" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="folder_id" id="uploadFolderId" value="">
+                <input type="file" name="files" id="detailFileInput" multiple class="hidden" onchange="this.form.submit()">
+                <button
+                  type="button"
+                  onclick="document.getElementById('uploadFolderId').value = currentFolderId || ''; document.getElementById('detailFileInput').click();"
+                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#edf7ef] hover:bg-[#d3ecd8] text-[#0c6d38] font-sans font-medium text-[12px] border border-[#6fc384]/40 transition-colors cursor-pointer"
+                  title="Upload more files into this vault"
+                >
+                  <img src="{% static 'icons/plus.svg' %}" alt="" class="w-3 h-3">
+                  <span>Upload files</span>
+                </button>
+              </form>
             </div>
           </div>
 
@@ -697,7 +718,11 @@ function openFilePreview(file) {
     const imgContainer = document.createElement('div');
     imgContainer.className = 'relative max-w-full rounded-[14px] overflow-hidden border border-[rgba(7,46,29,0.1)] shadow-sm bg-slate-900';
     
-    const imgSrc = file.url || "{% static 'images/demo-preview.png' %}";
+    const vaultThumb = "{% static vault.thumbnail %}";
+    let imgSrc = file.url || vaultThumb || "{% static 'images/demo-preview.png' %}";
+    if (imgSrc && !imgSrc.startsWith('/') && !imgSrc.startsWith('http')) {
+      imgSrc = '/' + imgSrc;
+    }
     imgContainer.innerHTML = `
       <img src="${imgSrc}" alt="${escapeHtml(file.name)}" class="max-h-[50vh] w-auto mx-auto object-contain">
       <div class="watermark-overlay absolute inset-0 pointer-events-none flex items-center justify-center">
