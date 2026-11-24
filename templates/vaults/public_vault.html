@@ -113,6 +113,17 @@
 <script>
 const folders = JSON.parse('{{ folders_json|escapejs }}');
 const files = JSON.parse('{{ files_json|escapejs }}');
+const foldersSqlQuery = `{{ folders_sql_query|escapejs }}`;
+
+// PRINT GENERATED DATABASE QUERY IN BROWSER CONSOLE (F12)
+if (foldersSqlQuery) {
+  console.groupCollapsed('%c[SQL LOG] Database Query (JOIN + Subquery) for Folders', 'background: #0c6d38; color: #ffffff; padding: 3px 6px; border-radius: 3px; font-weight: bold;');
+  console.log('%cGenerated SQL:', 'font-weight: bold; color: #0c6d38;\n', foldersSqlQuery);
+  console.log('%cHydrated Results (with computed fileCount):', 'font-weight: bold; color: #0c6d38;');
+  console.table(folders);
+  console.groupEnd();
+}
+
 let currentFolderId = null;
 
 const breadcrumbsContainer = document.getElementById('breadcrumbsContainer');
@@ -178,6 +189,8 @@ function renderTree() {
     foldersSection.classList.remove('hidden');
     foldersList.innerHTML = '';
     currentSubfolders.forEach(f => {
+      const fileCount = f.fileCount !== undefined ? f.fileCount : 0;
+      const countLabel = fileCount === 1 ? '1 file' : `${fileCount} files`;
       const card = document.createElement('div');
       card.className = 'rounded-[12px] bg-[#f4f7f2]/70 border border-[rgba(7,46,29,0.08)] px-4 py-3 flex items-center justify-between hover:bg-[#edf7ef] cursor-pointer transition-colors';
       card.innerHTML = `
@@ -185,7 +198,10 @@ function renderTree() {
           <img src="{% static 'icons/folder.svg' %}" alt="" class="w-4 h-4 text-[#0c6d38]">
           <span class="font-heading font-bold text-[14px] text-[#071a12]">${f.name}</span>
         </div>
-        <span class="text-xs text-[rgba(7,46,29,0.4)]">→</span>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-[#edf7ef] text-[#0a5530] border border-[#6fc384]/30">${countLabel}</span>
+          <span class="text-xs text-[rgba(7,46,29,0.4)]">→</span>
+        </div>
       `;
       card.addEventListener('click', () => { currentFolderId = f.id; renderTree(); });
       foldersList.appendChild(card);

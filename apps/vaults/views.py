@@ -6,7 +6,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import transaction, models
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count, Q, OuterRef, Subquery, IntegerField
+from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
@@ -254,7 +255,21 @@ def create_vault(request):
 @login_required(login_url='login')
 def vault_detail(request, vault_id):
     vault = get_object_or_404(Vault, id=vault_id, creator=request.user)
-    folders_qs = vault.folders.all().select_related('parent_folder')
+
+
+    folder_file_count_subquery = File.objects.filter(folder=OuterRef('pk')) \
+        .values('folder') \
+        .annotate(cnt=Count('id')) \
+        .values('cnt')
+
+    
+    folders_qs = vault.folders.all() \
+        .select_related('parent_folder') \
+        .annotate(
+            file_count=Coalesce(
+                Subquery(folder_file_count_subquery, output_field=IntegerField()), 0
+            )
+        )
     files_qs = vault.files.all().select_related('folder')
 
     folders_data = [
@@ -262,6 +277,7 @@ def vault_detail(request, vault_id):
             'id': str(f.id),
             'name': f.name,
             'parentId': str(f.parent_folder_id) if f.parent_folder_id else None,
+            'fileCount': f.file_count,
         }
         for f in folders_qs
     ]
@@ -290,6 +306,7 @@ def vault_detail(request, vault_id):
         'files_json': json.dumps(files_data),
         'total_files': files_qs.count(),
         'total_size': total_size,
+        'folders_sql_query': str(folders_qs.query),
     }
     return render(request, 'vaults/vault_detail.html', context)
 
@@ -320,7 +337,21 @@ def public_vault_view(request, sharing_token):
     Vault.objects.filter(id=vault.id).update(views_count=models.F('views_count') + 1)
     vault.refresh_from_db()
 
-    folders_qs = vault.folders.all().select_related('parent_folder')
+    # Subquery: Count files belonging directly to each folder
+    folder_file_count_subquery = File.objects.filter(folder=OuterRef('pk')) \
+        .values('folder') \
+        .annotate(cnt=Count('id')) \
+        .values('cnt')
+
+    # Folders query: Uses select_related (JOIN) AND Subquery (CORRELATED SUBQUERY)
+    folders_qs = vault.folders.all() \
+        .select_related('parent_folder') \
+        .annotate(
+            file_count=Coalesce(
+                Subquery(folder_file_count_subquery, output_field=IntegerField()),
+                0
+            )
+        )
     files_qs = vault.files.all().select_related('folder')
 
     folders_data = [
@@ -328,6 +359,7 @@ def public_vault_view(request, sharing_token):
             'id': str(f.id),
             'name': f.name,
             'parentId': str(f.parent_folder_id) if f.parent_folder_id else None,
+            'fileCount': f.file_count,
         }
         for f in folders_qs
     ]
@@ -354,6 +386,7 @@ def public_vault_view(request, sharing_token):
         'files_json': json.dumps(files_data),
         'total_files': files_qs.count(),
         'total_size': total_size,
+        'folders_sql_query': str(folders_qs.query),
     }
     return render(request, 'vaults/public_vault.html', context)
 
