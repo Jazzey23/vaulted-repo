@@ -87,7 +87,7 @@
             <div id="imagePreviewContainer" class="relative w-full h-full flex items-center justify-center overflow-hidden">
               <img
                 id="clientPreviewImg"
-                src="{% static demo_preview_image %}"
+                src="{% if initial_preview_url %}{{ initial_preview_url }}{% else %}{% static demo_preview_image %}{% endif %}"
                 alt="Vault preview"
                 class="w-full h-full object-cover filter blur-[2px] transition-all duration-300 pointer-events-none select-none max-h-[460px]"
               >

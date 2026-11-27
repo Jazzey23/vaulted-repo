@@ -320,3 +320,70 @@ class VaultsViewTests(TestCase):
         response = self.client.post(reverse('delete_vault', kwargs={'vault_id': other_vault.id}))
         self.assertEqual(response.status_code, 404)
         self.assertTrue(Vault.objects.filter(id=other_vault.id).exists())
+
+    def test_public_vault_with_uploaded_image_sets_initial_preview_url(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        
+        img_content = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82'
+        uploaded = SimpleUploadedFile("custom_photo.png", img_content, content_type="image/png")
+        
+        files_meta = [{'name': 'custom_photo.png', 'size': len(img_content), 'folderId': None}]
+        
+        self.client.post(reverse('create_vault'), {
+            'title': 'Original Photo Vault',
+            'client_handle': '@photoclient',
+            'price': '100.00',
+            'files_meta': json.dumps(files_meta),
+            'tree_structure': '[]',
+            'uploaded_files': uploaded
+        })
+        
+        vault = Vault.objects.get(title='Original Photo Vault')
+        public_resp = self.client.get(reverse('public_vault', kwargs={'sharing_token': vault.sharing_token}))
+        self.assertEqual(public_resp.status_code, 200)
+        self.assertIn('initial_preview_url', public_resp.context)
+        self.assertIsNotNone(public_resp.context['initial_preview_url'])
+        self.assertIn('custom_photo.png', public_resp.context['initial_preview_url'])
+
+    def test_delete_file_cleans_up_storage(self):
+        from apps.vaults.models import File
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='Delete File Vault',
+            price_cents=1000
+        )
+        file_obj = File.objects.create(
+            vault=vault,
+            original_filename='deleteme.png',
+            file_type='image/png',
+            storage_path=f"vaults/{vault.id}/deleteme.png",
+            preview_path=f"vaults/{vault.id}/deleteme.png"
+        )
+        resp = self.client.post(reverse('delete_file', kwargs={'vault_id': vault.id, 'file_id': file_obj.id}))
+        self.assertRedirects(resp, reverse('vault_detail', kwargs={'vault_id': vault.id}))
+        self.assertFalse(File.objects.filter(id=file_obj.id).exists())
+
+    def test_delete_folder_cleans_up_subfolders_and_files(self):
+        from apps.vaults.models import Folder, File
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='Delete Folder Vault',
+            price_cents=1000
+        )
+        parent_folder = Folder.objects.create(vault=vault, name='Parent')
+        sub_folder = Folder.objects.create(vault=vault, name='Child', parent_folder=parent_folder)
+        file_obj = File.objects.create(
+            vault=vault,
+            folder=sub_folder,
+            original_filename='nested.png',
+            file_type='image/png',
+            storage_path=f"vaults/{vault.id}/nested.png"
+        )
+        resp = self.client.post(reverse('delete_folder', kwargs={'vault_id': vault.id, 'folder_id': parent_folder.id}))
+        self.assertRedirects(resp, reverse('vault_detail', kwargs={'vault_id': vault.id}))
+        self.assertFalse(Folder.objects.filter(id=parent_folder.id).exists())
+        self.assertFalse(Folder.objects.filter(id=sub_folder.id).exists())
+        self.assertFalse(File.objects.filter(id=file_obj.id).exists())

@@ -324,13 +324,29 @@ def vault_detail(request, vault_id):
     ]
 
     files_data = []
+    is_cloud_storage = hasattr(default_storage, 'bucket_name')
     for file in files_qs:
         file_url = None
-        if file.preview_path and default_storage.exists(file.preview_path):
-            file_url = f"/media/{file.preview_path.lstrip('/')}"
-        elif file.storage_path and default_storage.exists(file.storage_path):
-            file_url = f"/media/{file.storage_path.lstrip('/')}"
+        if is_cloud_storage:
+            target_path = file.preview_path or file.storage_path
+            if target_path:
+                try:
+                    file_url = default_storage.url(target_path)
+                except Exception:
+                    file_url = None
         else:
+            if file.preview_path and default_storage.exists(file.preview_path):
+                try:
+                    file_url = default_storage.url(file.preview_path)
+                except Exception:
+                    file_url = f"/media/{file.preview_path.lstrip('/')}"
+            elif file.storage_path and default_storage.exists(file.storage_path):
+                try:
+                    file_url = default_storage.url(file.storage_path)
+                except Exception:
+                    file_url = f"/media/{file.storage_path.lstrip('/')}"
+
+        if not file_url:
             fname_lower = (file.original_filename or '').lower()
             v_title_lower = (vault.title or '').lower()
             if 'aurora' in fname_lower or 'aurora' in v_title_lower:
@@ -376,17 +392,62 @@ def delete_vault(request, vault_id):
     vault = get_object_or_404(Vault, id=vault_id, creator=request.user)
     if request.method == 'POST':
         title = vault.title
-        # Delete media files from disk
+        # Delete all media files from storage (both storage_path and preview_path)
         for f in vault.files.all():
-            if f.storage_path and default_storage.exists(f.storage_path):
+            paths = {f.storage_path, f.preview_path} - {None, ''}
+            for p in paths:
                 try:
-                    default_storage.delete(f.storage_path)
+                    default_storage.delete(p)
                 except Exception:
                     pass
         vault.delete()
         messages.success(request, f"Vault \"{title}\" has been deleted.")
         return redirect('dashboard')
 
+    return redirect('vault_detail', vault_id=vault_id)
+
+
+@login_required(login_url='login')
+def delete_folder(request, vault_id, folder_id):
+    vault = get_object_or_404(Vault, id=vault_id, creator=request.user)
+    folder = get_object_or_404(Folder, id=folder_id, vault=vault)
+    if request.method == 'POST':
+        folder_name = folder.name
+        # Collect all subfolder IDs recursively
+        def collect_folder_ids(f_id):
+            sub_ids = [f_id]
+            for child in Folder.objects.filter(parent_folder_id=f_id, vault=vault):
+                sub_ids.extend(collect_folder_ids(child.id))
+            return sub_ids
+
+        all_folder_ids = collect_folder_ids(folder.id)
+        # Delete associated files from storage
+        for f in File.objects.filter(vault=vault, folder_id__in=all_folder_ids):
+            paths = {f.storage_path, f.preview_path} - {None, ''}
+            for p in paths:
+                try:
+                    default_storage.delete(p)
+                except Exception:
+                    pass
+        folder.delete()
+        messages.success(request, f"Folder \"{folder_name}\" has been deleted.")
+    return redirect('vault_detail', vault_id=vault_id)
+
+
+@login_required(login_url='login')
+def delete_file(request, vault_id, file_id):
+    vault = get_object_or_404(Vault, id=vault_id, creator=request.user)
+    file_obj = get_object_or_404(File, id=file_id, vault=vault)
+    if request.method == 'POST':
+        filename = file_obj.original_filename
+        paths = {file_obj.storage_path, file_obj.preview_path} - {None, ''}
+        for p in paths:
+            try:
+                default_storage.delete(p)
+            except Exception:
+                pass
+        file_obj.delete()
+        messages.success(request, f"File \"{filename}\" has been deleted.")
     return redirect('vault_detail', vault_id=vault_id)
 
 
@@ -425,13 +486,29 @@ def public_vault_view(request, sharing_token):
     ]
 
     files_data = []
+    is_cloud_storage = hasattr(default_storage, 'bucket_name')
     for file in files_qs:
         file_url = None
-        if file.preview_path and default_storage.exists(file.preview_path):
-            file_url = f"/media/{file.preview_path.lstrip('/')}"
-        elif file.storage_path and default_storage.exists(file.storage_path):
-            file_url = f"/media/{file.storage_path.lstrip('/')}"
+        if is_cloud_storage:
+            target_path = file.preview_path or file.storage_path
+            if target_path:
+                try:
+                    file_url = default_storage.url(target_path)
+                except Exception:
+                    file_url = None
         else:
+            if file.preview_path and default_storage.exists(file.preview_path):
+                try:
+                    file_url = default_storage.url(file.preview_path)
+                except Exception:
+                    file_url = f"/media/{file.preview_path.lstrip('/')}"
+            elif file.storage_path and default_storage.exists(file.storage_path):
+                try:
+                    file_url = default_storage.url(file.storage_path)
+                except Exception:
+                    file_url = f"/media/{file.storage_path.lstrip('/')}"
+
+        if not file_url:
             fname_lower = (file.original_filename or '').lower()
             v_title_lower = (vault.title or '').lower()
             if 'aurora' in fname_lower or 'aurora' in v_title_lower:
@@ -460,6 +537,13 @@ def public_vault_view(request, sharing_token):
 
     total_size = sum(f.file_size_bytes or 0 for f in files_qs)
 
+    initial_preview_url = None
+    for f in files_data:
+        ext = os.path.splitext(f['name'])[1].lower()
+        if ext in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'] and f.get('url'):
+            initial_preview_url = f['url']
+            break
+
     vault_title_lower = vault.title.lower()
     if 'aurora' in vault_title_lower:
         demo_preview_image = 'images/vault-aurora.png'
@@ -484,6 +568,7 @@ def public_vault_view(request, sharing_token):
         'vault': vault,
         'creator_name': creator_name,
         'demo_preview_image': demo_preview_image,
+        'initial_preview_url': initial_preview_url,
         'folders_json': json.dumps(folders_data),
         'files_json': json.dumps(files_data),
         'total_files': files_qs.count(),

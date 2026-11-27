@@ -2,6 +2,9 @@ import uuid
 import os
 from django.db import models
 from django.conf import settings
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+from django.core.files.storage import default_storage
 
 class Vault(models.Model):
     creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='vaults')
@@ -141,3 +144,17 @@ class File(models.Model):
             models.Index(fields=['vault']),
             models.Index(fields=['folder']),
         ]
+
+
+@receiver(post_delete, sender=File)
+def cleanup_file_storage(sender, instance, **kwargs):
+    """
+    Automatically clean up file binaries from cloud or local storage
+    whenever a File record is deleted directly or cascaded.
+    """
+    paths_to_delete = {instance.storage_path, instance.preview_path} - {None, ''}
+    for path in paths_to_delete:
+        try:
+            default_storage.delete(path)
+        except Exception:
+            pass

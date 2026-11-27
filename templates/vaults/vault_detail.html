@@ -338,14 +338,24 @@
       </div>
     </div>
 
-    <button
-      type="button"
-      onclick="closePreviewDrawer()"
-      class="w-8 h-8 rounded-full flex items-center justify-center text-[rgba(7,46,29,0.5)] hover:text-[#071a12] hover:bg-[rgba(7,46,29,0.08)] transition-all cursor-pointer shrink-0"
-      title="Close preview"
-    >
-      ✕
-    </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onclick="confirmDeleteActiveFile()"
+        class="w-8 h-8 rounded-full flex items-center justify-center text-[rgba(7,46,29,0.4)] hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+        title="Delete this file"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+      </button>
+      <button
+        type="button"
+        onclick="closePreviewDrawer()"
+        class="w-8 h-8 rounded-full flex items-center justify-center text-[rgba(7,46,29,0.5)] hover:text-[#071a12] hover:bg-[rgba(7,46,29,0.08)] transition-all cursor-pointer"
+        title="Close preview"
+      >
+        ✕
+      </button>
+    </div>
   </div>
 
   <!-- Drawer Body Content -->
@@ -392,6 +402,58 @@
           class="px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer"
         >
           Yes, delete vault
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE FOLDER CONFIRMATION MODAL -->
+<div id="deleteFolderModal" class="fixed inset-0 z-50 hidden bg-[rgba(7,26,18,0.6)] backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.15)] rounded-[20px] shadow-2xl max-w-md w-full p-6 relative">
+    <div class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center mb-4 text-rose-600">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+    </div>
+    <h3 class="font-heading font-bold text-[20px] text-[#071a12] mb-1">Delete folder?</h3>
+    <p class="font-sans text-[14px] leading-[20px] text-[rgba(7,46,29,0.65)] mb-6">
+      Permanently delete folder <strong id="deleteFolderModalName" class="text-[#071a12]">folder</strong> and all deliverables inside it? Files will be removed from cloud storage. This cannot be undone.
+    </p>
+    <div class="flex items-center justify-end gap-3">
+      <button type="button" onclick="closeDeleteFolderModal()" class="px-4 py-2 rounded-full font-sans text-[14px] font-medium text-[rgba(7,46,29,0.7)] hover:text-[#071a12] transition-colors cursor-pointer">
+        Cancel
+      </button>
+      <form id="deleteFolderForm" method="post" action="" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer">
+          Yes, delete folder
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE FILE CONFIRMATION MODAL -->
+<div id="deleteFileModal" class="fixed inset-0 z-50 hidden bg-[rgba(7,26,18,0.6)] backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.15)] rounded-[20px] shadow-2xl max-w-md w-full p-6 relative">
+    <div class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center mb-4 text-rose-600">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+    </div>
+    <h3 class="font-heading font-bold text-[20px] text-[#071a12] mb-1">Delete file?</h3>
+    <p class="font-sans text-[14px] leading-[20px] text-[rgba(7,46,29,0.65)] mb-6">
+      Permanently delete <strong id="deleteFileModalName" class="text-[#071a12]">file</strong> from this vault? It will be removed from cloud storage. This cannot be undone.
+    </p>
+    <div class="flex items-center justify-end gap-3">
+      <button type="button" onclick="closeDeleteFileModal()" class="px-4 py-2 rounded-full font-sans text-[14px] font-medium text-[rgba(7,46,29,0.7)] hover:text-[#071a12] transition-colors cursor-pointer">
+        Cancel
+      </button>
+      <form id="deleteFileForm" method="post" action="" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer">
+          Yes, delete file
         </button>
       </form>
     </div>
@@ -601,11 +663,22 @@ function renderTree() {
         </div>
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-[#edf7ef] text-[#0a5530] border border-[#6fc384]/30">${directFiles} ${directFiles === 1 ? 'file' : 'files'}</span>
+          <button type="button" class="delete-folder-btn p-1.5 rounded-full text-[rgba(7,46,29,0.35)] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer" title="Delete folder">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+          </button>
           <div class="w-6 h-6 flex items-center justify-center text-[rgba(7,46,29,0.4)] group-hover:text-[#0c6d38] group-hover:translate-x-0.5 transition-all">
             <img src="{% static 'icons/chevron-right.svg' %}" alt="" class="w-3.5 h-3.5">
           </div>
         </div>
       `;
+
+      const delFolderBtn = card.querySelector('.delete-folder-btn');
+      if (delFolderBtn) {
+        delFolderBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          confirmDeleteFolder(folder.id, folder.name);
+        });
+      }
 
       card.addEventListener('click', () => {
         currentFolderId = folder.id;
@@ -638,15 +711,26 @@ function renderTree() {
             ${escapeHtml(file.name)}
           </span>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 shrink-0">
           <span class="font-mono text-[12px] text-[rgba(7,46,29,0.5)]">
             ${formatBytes(file.size)}
           </span>
+          <button type="button" class="delete-file-btn p-1.5 rounded-full text-[rgba(7,46,29,0.35)] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer" title="Delete file">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+          </button>
           <span class="text-xs text-[#0c6d38] opacity-0 group-hover:opacity-100 font-sans font-medium transition-opacity">
             Preview →
           </span>
         </div>
       `;
+
+      const delFileBtn = card.querySelector('.delete-file-btn');
+      if (delFileBtn) {
+        delFileBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          confirmDeleteFile(file.id, file.name);
+        });
+      }
 
       card.addEventListener('click', () => {
         openFilePreview(file);
@@ -821,20 +905,66 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+function confirmDeleteFolder(folderId, folderName) {
+  const modal = document.getElementById('deleteFolderModal');
+  const nameEl = document.getElementById('deleteFolderModalName');
+  const form = document.getElementById('deleteFolderForm');
+  if (nameEl) nameEl.textContent = `"${folderName}"`;
+  if (form) form.action = `/vaults/{{ vault.id }}/folders/${folderId}/delete/`;
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeDeleteFolderModal() {
+  const modal = document.getElementById('deleteFolderModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function confirmDeleteFile(fileId, fileName) {
+  const modal = document.getElementById('deleteFileModal');
+  const nameEl = document.getElementById('deleteFileModalName');
+  const form = document.getElementById('deleteFileForm');
+  if (nameEl) nameEl.textContent = `"${fileName}"`;
+  if (form) form.action = `/vaults/{{ vault.id }}/files/${fileId}/delete/`;
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeDeleteFileModal() {
+  const modal = document.getElementById('deleteFileModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function confirmDeleteActiveFile() {
+  if (activePreviewFileId) {
+    const f = files.find(file => String(file.id) === String(activePreviewFileId));
+    if (f) {
+      confirmDeleteFile(f.id, f.name);
+    }
+  }
+}
+
 // Close drawer or modals on escape key
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closePreviewDrawer();
     closeDeleteModal();
+    closeDeleteFolderModal();
+    closeDeleteFileModal();
   }
 });
 
-// Close delete modal when clicking outside
-if (deleteVaultModal) {
-  deleteVaultModal.addEventListener('click', (e) => {
-    if (e.target === deleteVaultModal) closeDeleteModal();
-  });
-}
+// Close delete modals when clicking outside
+[
+  { id: 'deleteVaultModal', fn: closeDeleteModal },
+  { id: 'deleteFolderModal', fn: closeDeleteFolderModal },
+  { id: 'deleteFileModal', fn: closeDeleteFileModal },
+].forEach(({ id, fn }) => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('click', (e) => {
+      if (e.target === el) fn();
+    });
+  }
+});
 
 document.addEventListener('DOMContentLoaded', function() {
   renderTree();
