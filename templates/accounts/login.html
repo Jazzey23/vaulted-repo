@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Log In — Vaultwork{% endblock %}
+{% block title %}Log In — VAULTED{% endblock %}
 
 {% block body %}
 <div class="min-h-screen bg-[#f4f7f2] grid grid-cols-1 lg:grid-cols-[640px_1fr]">
@@ -15,12 +15,9 @@
 
     <!-- Top Logo Link -->
     <div class="relative z-10">
-      <a href="{% url 'home' %}" class="inline-flex items-center gap-[10px] group">
-        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
-          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
-        </div>
+      <a href="{% url 'home' %}" class="inline-flex items-center group">
         <span class="font-heading font-bold text-[19px] tracking-[-0.475px] text-[#fbfdf9]">
-          Vaultwork
+          VAULTED
         </span>
       </a>
     </div>

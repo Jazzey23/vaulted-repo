@@ -9,16 +9,21 @@ def login_view(request):
     if request.user.is_authenticated:
         if redirect_to and url_has_allowed_host_and_scheme(url=redirect_to, allowed_hosts={request.get_host()}):
             return redirect(redirect_to)
-        return redirect('home')
+        return redirect('dashboard')
 
     if request.method == 'POST':
         form = LoginForm(request=request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
             login(request, user)
+            try:
+                from apps.payments.models import Payment
+                Payment.objects.filter(client_email__iexact=user.email, client__isnull=True).update(client=user)
+            except Exception:
+                pass
             if redirect_to and url_has_allowed_host_and_scheme(url=redirect_to, allowed_hosts={request.get_host()}):
                 return redirect(redirect_to)
-            return redirect('home')
+            return redirect('dashboard')
     else:
         form = LoginForm(request=request)
 
@@ -32,7 +37,9 @@ def register_view(request):
     redirect_to = request.POST.get('next', request.GET.get('next', ''))
 
     if request.user.is_authenticated:
-        return redirect('home')
+        if redirect_to and url_has_allowed_host_and_scheme(url=redirect_to, allowed_hosts={request.get_host()}):
+            return redirect(redirect_to)
+        return redirect('dashboard')
 
     if request.method == 'POST':
         form = RegisterForm(data=request.POST)
@@ -42,12 +49,9 @@ def register_view(request):
             login(request, user, backend='apps.accounts.backends.EmailAuthBackend')
             if redirect_to and url_has_allowed_host_and_scheme(url=redirect_to, allowed_hosts={request.get_host()}):
                 return redirect(redirect_to)
-            return redirect('home')
+            return redirect('dashboard')
     else:
-        initial_role = request.GET.get('role', 'creator')
-        if initial_role not in ['creator', 'client']:
-            initial_role = 'creator'
-        form = RegisterForm(initial={'role': initial_role})
+        form = RegisterForm()
 
     return render(request, 'accounts/register.html', {
         'form': form,

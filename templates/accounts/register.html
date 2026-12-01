@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Sign Up — Vaultwork{% endblock %}
+{% block title %}Sign Up — VAULTED{% endblock %}
 
 {% block body %}
 <div class="min-h-screen bg-[#f4f7f2] grid grid-cols-1 lg:grid-cols-[640px_1fr]">
@@ -15,12 +15,9 @@
 
     <!-- Top Logo Link -->
     <div class="relative z-10">
-      <a href="{% url 'home' %}" class="inline-flex items-center gap-[10px] group">
-        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
-          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
-        </div>
+      <a href="{% url 'home' %}" class="inline-flex items-center group">
         <span class="font-heading font-bold text-[19px] tracking-[-0.475px] text-[#fbfdf9]">
-          Vaultwork
+          VAULTED
         </span>
       </a>
     </div>
@@ -68,7 +65,7 @@
         Create your account
       </h1>
       <p class="mt-2 text-[14px] text-[rgba(7,46,29,0.6)]">
-        Start hosting files or track your purchases.
+        Start creating vaults or access your purchased deliverables.
       </p>
 
       <!-- Switcher Tabs (Log in / Sign up) -->
@@ -95,33 +92,6 @@
           {% endfor %}
         </div>
         {% endif %}
-
-        <!-- Role Selector: "I'm joining as" -->
-        {% with current_role=form.role.value|default:'creator' %}
-        <div>
-          <span class="block text-[12px] font-semibold uppercase tracking-[0.3px] text-[rgba(7,46,29,0.5)] mb-2">
-            I’m joining as
-          </span>
-          <div class="grid grid-cols-2 gap-2">
-            <!-- Creator option -->
-            <label id="role-creator-btn" class="cursor-pointer border rounded-[12px] p-2.5 transition-all flex flex-col {% if current_role == 'creator' %}bg-[#edf7ef] border-[#0c6d38]{% else %}border-[rgba(7,46,29,0.12)] hover:border-[rgba(7,46,29,0.3)] bg-[#fbfdf9]{% endif %}">
-              <input type="radio" name="role" value="creator" {% if current_role == 'creator' %}checked{% endif %} class="hidden" onchange="updateRole('creator')">
-              <span class="font-semibold text-[14px] capitalize {% if current_role == 'creator' %}text-[#0a4127]{% else %}text-[rgba(7,46,29,0.6)]{% endif %}">creator</span>
-              <span class="text-[11px] text-[rgba(7,46,29,0.45)]">Sell files</span>
-            </label>
-
-            <!-- Client option -->
-            <label id="role-client-btn" class="cursor-pointer border rounded-[12px] p-2.5 transition-all flex flex-col {% if current_role == 'client' %}bg-[#edf7ef] border-[#0c6d38]{% else %}border-[rgba(7,46,29,0.12)] hover:border-[rgba(7,46,29,0.3)] bg-[#fbfdf9]{% endif %}">
-              <input type="radio" name="role" value="client" {% if current_role == 'client' %}checked{% endif %} class="hidden" onchange="updateRole('client')">
-              <span class="font-semibold text-[14px] capitalize {% if current_role == 'client' %}text-[#0a4127]{% else %}text-[rgba(7,46,29,0.6)]{% endif %}">client</span>
-              <span class="text-[11px] text-[rgba(7,46,29,0.45)]">Buy files</span>
-            </label>
-          </div>
-          {% if form.role.errors %}
-            <p class="mt-1 text-[12px] text-red-600">{{ form.role.errors.0 }}</p>
-          {% endif %}
-        </div>
-        {% endwith %}
 
         <!-- Display Name -->
         <div>
@@ -184,7 +154,7 @@
           type="submit" 
           id="submit-btn"
           class="w-full h-[48px] mt-2 bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] font-semibold text-[14px] rounded-[12px] shadow-sm transition-all flex items-center justify-center">
-          {% if form.role.value == 'client' %}Create client account{% else %}Create creator account{% endif %}
+          Create account
         </button>
       </form>
 
@@ -217,26 +187,4 @@
   </main>
 
 </div>
-
-<script>
-  function updateRole(role) {
-    const creatorBtn = document.getElementById('role-creator-btn');
-    const clientBtn = document.getElementById('role-client-btn');
-    const submitBtn = document.getElementById('submit-btn');
-
-    if (role === 'creator') {
-      creatorBtn.className = 'cursor-pointer border rounded-[12px] p-2.5 transition-all bg-[#edf7ef] border-[#0c6d38] flex flex-col';
-      creatorBtn.querySelector('span:first-of-type').className = 'font-semibold text-[14px] text-[#0a4127] capitalize';
-      clientBtn.className = 'cursor-pointer border rounded-[12px] p-2.5 transition-all border-[rgba(7,46,29,0.12)] hover:border-[rgba(7,46,29,0.3)] bg-[#fbfdf9] flex flex-col';
-      clientBtn.querySelector('span:first-of-type').className = 'font-semibold text-[14px] text-[rgba(7,46,29,0.6)] capitalize';
-      submitBtn.innerText = 'Create creator account';
-    } else {
-      clientBtn.className = 'cursor-pointer border rounded-[12px] p-2.5 transition-all bg-[#edf7ef] border-[#0c6d38] flex flex-col';
-      clientBtn.querySelector('span:first-of-type').className = 'font-semibold text-[14px] text-[#0a4127] capitalize';
-      creatorBtn.className = 'cursor-pointer border rounded-[12px] p-2.5 transition-all border-[rgba(7,46,29,0.12)] hover:border-[rgba(7,46,29,0.3)] bg-[#fbfdf9] flex flex-col';
-      creatorBtn.querySelector('span:first-of-type').className = 'font-semibold text-[14px] text-[rgba(7,46,29,0.6)] capitalize';
-      submitBtn.innerText = 'Create client account';
-    }
-  }
-</script>
 {% endblock %}

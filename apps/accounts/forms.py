@@ -61,16 +61,6 @@ class LoginForm(forms.Form):
 
 
 class RegisterForm(forms.Form):
-    ROLE_CHOICES = (
-        ('creator', 'Creator'),
-        ('client', 'Client'),
-    )
-
-    role = forms.ChoiceField(
-        choices=ROLE_CHOICES,
-        initial='creator',
-        required=True
-    )
     display_name = forms.CharField(
         max_length=100,
         required=False,
@@ -112,16 +102,9 @@ class RegisterForm(forms.Form):
         display_name = self.cleaned_data.get('display_name', '')
         return display_name.strip() if display_name else ''
 
-    def clean_role(self):
-        role = self.cleaned_data.get('role', 'creator')
-        if role not in dict(self.ROLE_CHOICES):
-            return 'creator'
-        return role
-
     def save(self):
         email = self.cleaned_data['email']
         password = self.cleaned_data['password']
-        role = self.cleaned_data['role']
         display_name = self.cleaned_data.get('display_name') or email.split('@')[0]
 
         # Generate a unique username from email
@@ -136,7 +119,7 @@ class RegisterForm(forms.Form):
             username=username,
             email=email,
             password=password,
-            role=role
+            role='creator'  # All accounts are unified with full vault creation & purchasing capabilities
         )
 
         # Update profile with display name and custom slug if provided
@@ -151,5 +134,12 @@ class RegisterForm(forms.Form):
                 counter += 1
             profile.public_slug = slug
             profile.save()
+
+        # Link any existing payments made with this email address
+        try:
+            from apps.payments.models import Payment
+            Payment.objects.filter(client_email__iexact=email, client__isnull=True).update(client=user)
+        except Exception:
+            pass
 
         return user
