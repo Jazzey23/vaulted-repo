@@ -14,5 +14,13 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('apps.vaults.urls')),
     path('', include('apps.accounts.urls')),
+    path('', include('apps.payments.urls')),
+    path('', include('apps.downloads.urls')),
+    re_path(r'^static/(?P<path>.*)$', serve, {'document_root': settings.STATICFILES_DIRS[0]}),
     re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
 ]
+
+handler400 = 'vaulted.views.custom_400'
+handler403 = 'vaulted.views.custom_403'
+handler404 = 'vaulted.views.custom_404'
+handler500 = 'vaulted.views.custom_500'

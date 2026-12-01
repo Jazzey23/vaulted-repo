@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ title|default:"Unavailable" }} — Vaultwork{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-[#072e1d] text-[#fbfdf9] font-sans selection:bg-[#128a45] selection:text-white relative overflow-hidden">
+
+  <!-- Ambient Glow Orbs -->
+  <div class="absolute w-[450px] h-[450px] rounded-full bg-[rgba(18,138,69,0.25)] blur-[100px] -top-20 -left-20 pointer-events-none"></div>
+  <div class="absolute w-[400px] h-[400px] rounded-full bg-[rgba(184,242,77,0.12)] blur-[100px] top-1/2 -right-20 pointer-events-none"></div>
+
+  <!-- HEADER -->
+  <header class="relative z-10 border-b border-[rgba(251,253,249,0.1)] backdrop-blur-md bg-[#072e1d]/80">
+    <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between">
+      <a href="{% url 'home' %}" class="flex items-center gap-[10px] group">
+        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm group-hover:bg-[#128a45] transition-colors">
+          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
+        </div>
+        <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#fbfdf9]">
+          Vaultwork
+        </span>
+      </a>
+
+      <a
+        href="{% url 'home' %}"
+        class="font-sans font-semibold text-[14px] text-[rgba(251,253,249,0.8)] hover:text-[#fbfdf9] transition-colors"
+      >
+        Home
+      </a>
+    </div>
+  </header>
+
+  <!-- FALLBACK CARD -->
+  <main class="flex-grow flex items-center justify-center p-6 relative z-10 py-12">
+    <div class="w-full max-w-[520px]">
+      <div class="bg-[#fbfdf9] text-[#071a12] rounded-[24px] p-8 shadow-2xl border border-[rgba(251,253,249,0.15)] text-center">
+        <div class="w-14 h-14 rounded-2xl bg-[#edf7ef] border border-[#6fc384]/40 text-[#0c6d38] flex items-center justify-center mx-auto mb-5">
+          <span class="font-mono font-bold text-[18px]">{{ status_code|default:"404" }}</span>
+        </div>
+
+        <span class="font-mono text-xs font-semibold uppercase tracking-[1.5px] text-[#0c6d38]">
+          {{ eyebrow|default:"Not Yet Available" }}
+        </span>
+
+        <h1 class="font-heading font-bold text-[28px] sm:text-[32px] leading-[38px] text-[#071a12] tracking-[-0.5px] mt-2">
+          {{ title|default:"This feature isn't ready yet" }}
+        </h1>
+
+        <p class="font-sans text-[15px] leading-[23px] text-[rgba(7,46,29,0.7)] mt-3">
+          {{ message|default:"The page or action you requested isn't implemented yet or couldn't be completed right now." }}
+        </p>
+
+        <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <a
+            href="{% url 'home' %}"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0c6d38] hover:bg-[#128a45] text-[#fbfdf9] font-sans font-semibold text-[14px] transition-colors shadow-sm"
+          >
+            Back to Home
+          </a>
+          <button
+            type="button"
+            onclick="history.back()"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#edf7ef] hover:bg-[#d3ecd8] text-[#0a5530] font-sans font-semibold text-[14px] transition-colors border border-[#6fc384]/30"
+          >
+            Go Back
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div>
+{% endblock %}
