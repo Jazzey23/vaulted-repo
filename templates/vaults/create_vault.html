@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}New Vault — Vaultwork{% endblock %}
+{% block title %}New Vault — VAULTED{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -18,12 +18,9 @@
   <header class="sticky top-0 z-40 backdrop-blur-[12px] bg-[rgba(244,247,242,0.85)] border-b border-[rgba(7,46,29,0.1)]">
     <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between">
       <!-- Logo / Brand -->
-      <a href="{% url 'dashboard' %}" class="flex items-center gap-[10px] group">
-        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
-          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
-        </div>
+      <a href="{% url 'dashboard' %}" class="flex items-center group">
         <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#071a12]">
-          Vaultwork
+          VAULTED
         </span>
       </a>
 
@@ -39,6 +36,16 @@
 
   <!-- MAIN CONTAINER -->
   <main class="flex-grow py-10 px-5">
+    <!-- FULL SCREEN DRAG & DROP OVERLAY -->
+    <div id="fullScreenDropOverlay" class="fixed inset-0 z-50 hidden bg-[rgba(12,109,56,0.18)] backdrop-blur-[2px] border-4 border-dashed border-[#0c6d38] pointer-events-none flex items-center justify-center transition-all duration-150">
+      <div class="bg-[#fbfdf9] border border-[#6fc384] rounded-[24px] px-8 py-6 shadow-2xl flex flex-col items-center justify-center text-center animate-in zoom-in-95">
+        <div class="w-16 h-16 rounded-[20px] bg-[#0c6d38] flex items-center justify-center shadow-md mb-3">
+          <img src="{% static 'icons/upload-cloud.svg' %}" alt="Drop deliverables" class="w-8 h-8">
+        </div>
+        <h3 class="font-heading font-bold text-[20px] text-[#071a12]">Drop deliverables anywhere</h3>
+        <p class="font-sans text-[14px] text-[rgba(7,46,29,0.65)] pt-1">Release to add files and whole folders into this vault</p>
+      </div>
+    </div>
     <div class="max-w-[760px] mx-auto">
 
       <!-- PAGE TITLE -->
@@ -160,35 +167,21 @@
         <!-- VAULT DETAILS & METADATA CARD -->
         <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] p-6 shadow-[0px_1px_3px_rgba(7,46,29,0.05)] mb-8">
           <h3 class="font-heading font-bold text-[18px] text-[#071a12] mb-1">Vault details</h3>
-          <p class="font-sans text-[13px] text-[rgba(7,46,29,0.55)] mb-5">Configure how your client will view and unlock this deliverable.</p>
+          <p class="font-sans text-[13px] text-[rgba(7,46,29,0.55)] mb-5">Configure how viewers will access and unlock this deliverable.</p>
 
           <div class="space-y-4">
-            <!-- Title -->
-            <div>
-              <label for="vaultTitleInput" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-                Vault Title *
-              </label>
-              <input
-                type="text"
-                name="title"
-                id="vaultTitleInput"
-                required
-                placeholder="e.g. Automata Project"
-                class="w-full px-4 py-2.5 rounded-[12px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
-              >
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- Client Handle -->
-              <div>
-                <label for="clientHandleInput" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-                  Client Handle / Name
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <!-- Title -->
+              <div class="sm:col-span-2">
+                <label for="vaultTitleInput" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
+                  Vault Title *
                 </label>
                 <input
                   type="text"
-                  name="client_handle"
-                  id="clientHandleInput"
-                  placeholder="@studio.kettle"
+                  name="title"
+                  id="vaultTitleInput"
+                  required
+                  placeholder="e.g. Automata Project"
                   class="w-full px-4 py-2.5 rounded-[12px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
                 >
               </div>
@@ -216,13 +209,13 @@
             <!-- Description -->
             <div>
               <label for="descriptionInput" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-                Description / Client Note (Optional)
+                Description / Notes (Optional)
               </label>
               <textarea
                 name="description"
                 id="descriptionInput"
                 rows="2"
-                placeholder="Brief summary or delivery specifications for your client..."
+                placeholder="Brief summary or delivery specifications for this vault..."
                 class="w-full px-4 py-2.5 rounded-[12px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[13px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
               ></textarea>
             </div>
@@ -743,29 +736,223 @@ document.addEventListener('DOMContentLoaded', function() {
     renderTree();
   }
 
-  // Drag and drop onto tree container
-  ['dragenter', 'dragover'].forEach(name => {
-    treeDropTarget.addEventListener(name, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      treeDropTarget.classList.add('bg-[#edf7ef]/70');
-    });
-  });
+  // Drag and drop onto tree container & whole window
+  const fullScreenDropOverlay = document.getElementById('fullScreenDropOverlay');
+  let windowDragCounter = 0;
 
-  ['dragleave', 'drop'].forEach(name => {
-    treeDropTarget.addEventListener(name, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      treeDropTarget.classList.remove('bg-[#edf7ef]/70');
-    });
-  });
+  function hasFileOrFolder(e) {
+    if (!e.dataTransfer || !e.dataTransfer.types) return false;
+    return Array.from(e.dataTransfer.types).includes('Files');
+  }
 
-  treeDropTarget.addEventListener('drop', (e) => {
-    const dt = e.dataTransfer;
-    if (dt.files && dt.files.length > 0) {
-      addFilesToCurrentDirectory(Array.from(dt.files));
+  // Recursive directory reader for DataTransferItems
+  async function extractDroppedFilesFromDataTransfer(dataTransfer) {
+    const fileEntries = [];
+
+    async function traverseEntry(item, path = '') {
+      if (item.isFile) {
+        await new Promise((resolve) => {
+          item.file((file) => {
+            file.customRelativePath = path ? `${path}/${file.name}` : file.name;
+            fileEntries.push(file);
+            resolve();
+          }, () => resolve());
+        });
+      } else if (item.isDirectory) {
+        const dirReader = item.createReader();
+        const readEntries = () => new Promise((resolve) => {
+          dirReader.readEntries(async (entries) => {
+            if (entries.length === 0) {
+              resolve();
+            } else {
+              for (const entry of entries) {
+                await traverseEntry(entry, path ? `${path}/${item.name}` : item.name);
+              }
+              await readEntries();
+              resolve();
+            }
+          }, () => resolve());
+        });
+        await readEntries();
+      }
+    }
+
+    const items = dataTransfer.items;
+    if (items && items.length > 0 && (items[0].getAsEntry || items[0].webkitGetAsEntry)) {
+      const queue = [];
+      for (let i = 0; i < items.length; i++) {
+        const entry = items[i].webkitGetAsEntry ? items[i].webkitGetAsEntry() : (items[i].getAsEntry ? items[i].getAsEntry() : null);
+        if (entry) {
+          queue.push(traverseEntry(entry));
+        }
+      }
+      await Promise.all(queue);
+    }
+
+    if (fileEntries.length === 0 && dataTransfer.files && dataTransfer.files.length > 0) {
+      for (let i = 0; i < dataTransfer.files.length; i++) {
+        const f = dataTransfer.files[i];
+        f.customRelativePath = f.webkitRelativePath || f.name;
+        fileEntries.push(f);
+      }
+    }
+
+    return fileEntries;
+  }
+
+  // Handle incoming dropped files with paths into the tree
+  function processDroppedFilesIntoTree(fileList) {
+    const folderPathMap = {};
+    const looseFiles = [];
+
+    fileList.forEach(file => {
+      const relPath = file.customRelativePath || file.webkitRelativePath || file.name;
+      const parts = relPath.split('/');
+
+      if (parts.length > 1) {
+        let parentId = currentFolderId;
+        let accumPath = '';
+
+        for (let i = 0; i < parts.length - 1; i++) {
+          const segName = parts[i];
+          accumPath = accumPath ? `${accumPath}/${segName}` : segName;
+
+          if (!folderPathMap[accumPath]) {
+            const newId = 'folder_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            folders.push({
+              id: newId,
+              name: segName,
+              parentId: parentId
+            });
+            folderPathMap[accumPath] = newId;
+          }
+          parentId = folderPathMap[accumPath];
+        }
+
+        files.push({
+          id: 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+          fileObj: file,
+          name: file.name,
+          size: file.size,
+          folderId: parentId
+        });
+      } else {
+        looseFiles.push(file);
+      }
+    });
+
+    if (looseFiles.length > 0) {
+      addFilesToCurrentDirectory(looseFiles);
+    }
+
+    if (!vaultTitleInput.value && fileList.length > 0) {
+      const firstPath = fileList[0].customRelativePath || fileList[0].webkitRelativePath || fileList[0].name;
+      const topSegment = firstPath.split('/')[0].replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
+      if (topSegment) {
+        vaultTitleInput.value = topSegment.charAt(0).toUpperCase() + topSegment.slice(1);
+      }
+    }
+
+    renderTree();
+  }
+
+  // Full-screen window drag and drop handlers
+  window.addEventListener('dragenter', (e) => {
+    if (hasFileOrFolder(e)) {
+      e.preventDefault();
+      windowDragCounter++;
+      if (fullScreenDropOverlay) {
+        fullScreenDropOverlay.classList.remove('hidden');
+      }
     }
   });
+
+  window.addEventListener('dragover', (e) => {
+    if (hasFileOrFolder(e)) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  });
+
+  window.addEventListener('dragleave', (e) => {
+    if (hasFileOrFolder(e)) {
+      windowDragCounter--;
+      if (windowDragCounter <= 0) {
+        windowDragCounter = 0;
+        if (fullScreenDropOverlay) {
+          fullScreenDropOverlay.classList.add('hidden');
+        }
+      }
+    }
+  });
+
+  window.addEventListener('drop', async (e) => {
+    if (hasFileOrFolder(e)) {
+      e.preventDefault();
+      windowDragCounter = 0;
+      if (fullScreenDropOverlay) {
+        fullScreenDropOverlay.classList.add('hidden');
+      }
+      treeDropTarget.classList.remove('bg-[#edf7ef]/70');
+
+      const extracted = await extractDroppedFilesFromDataTransfer(e.dataTransfer);
+      if (extracted.length > 0) {
+        processDroppedFilesIntoTree(extracted);
+      }
+    }
+  });
+
+  // Check if user came from a drop on the dashboard
+  const pendingDropData = sessionStorage.getItem('pending_vault_drops');
+  if (pendingDropData) {
+    sessionStorage.removeItem('pending_vault_drops');
+    try {
+      const items = JSON.parse(pendingDropData);
+      if (Array.isArray(items) && items.length > 0) {
+        const folderPathMap = {};
+        items.forEach(item => {
+          const relPath = item.relativePath || item.name;
+          const parts = relPath.split('/');
+          let parentId = null;
+          let accumPath = '';
+
+          for (let i = 0; i < parts.length - 1; i++) {
+            const segName = parts[i];
+            accumPath = accumPath ? `${accumPath}/${segName}` : segName;
+            if (!folderPathMap[accumPath]) {
+              const newId = 'folder_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+              folders.push({
+                id: newId,
+                name: segName,
+                parentId: parentId
+              });
+              folderPathMap[accumPath] = newId;
+            }
+            parentId = folderPathMap[accumPath];
+          }
+
+          files.push({
+            id: 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+            fileObj: null,
+            name: item.name,
+            size: item.size || 0,
+            folderId: parentId
+          });
+        });
+
+        if (!vaultTitleInput.value && items.length > 0) {
+          const firstPath = items[0].relativePath || items[0].name;
+          const topSegment = firstPath.split('/')[0].replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ');
+          if (topSegment) {
+            vaultTitleInput.value = topSegment.charAt(0).toUpperCase() + topSegment.slice(1);
+          }
+        }
+        renderTree();
+      }
+    } catch (err) {
+      console.error('Error restoring pending drops', err);
+    }
+  }
 
   // Clear all
   btnClearAll.addEventListener('click', () => {

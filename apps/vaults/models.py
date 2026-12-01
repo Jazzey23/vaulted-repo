@@ -20,8 +20,10 @@ class Vault(models.Model):
         ('viewed', 'Viewed'),
         ('paid', 'Paid'),
         ('released', 'Released'),
+        ('archived', 'Archived'),
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    is_archived = models.BooleanField(default=False)
     client_handle = models.CharField(max_length=100, blank=True, null=True, default='')
     views_count = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -42,6 +44,7 @@ class Vault(models.Model):
             'paid': 'released',
             'released': 'released',
             'draft': 'drafts',
+            'archived': 'archived',
         }
         return mapping.get(self.status, 'drafts')
 
@@ -53,6 +56,7 @@ class Vault(models.Model):
             'paid': 'Paid',
             'released': 'Released',
             'draft': 'Draft',
+            'archived': 'Archived',
         }
         return labels.get(self.status, self.get_status_display())
 
@@ -64,6 +68,7 @@ class Vault(models.Model):
             'paid': ('bg-[#0c6d38]', 'text-[#fbfdf9]'),
             'released': ('bg-[#0c6d38]', 'text-[#fbfdf9]'),
             'draft': ('bg-[rgba(7,46,29,0.08)]', 'text-[rgba(7,46,29,0.55)]'),
+            'archived': ('bg-amber-100', 'text-amber-900'),
         }
         return styles.get(self.status, ('bg-[rgba(7,46,29,0.08)]', 'text-[rgba(7,46,29,0.55)]'))
 
@@ -106,6 +111,7 @@ class Vault(models.Model):
         indexes = [
             models.Index(fields=['creator']),
             models.Index(fields=['creator', 'status']),
+            models.Index(fields=['creator', 'is_archived']),
         ]
 
 class Folder(models.Model):

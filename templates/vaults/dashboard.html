@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Dashboard — Vaultwork{% endblock %}
+{% block title %}Dashboard — VAULTED{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -21,12 +21,9 @@
   <header class="sticky top-0 z-40 backdrop-blur-[12px] bg-[rgba(244,247,242,0.85)] border-b border-[rgba(7,46,29,0.1)]">
     <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between gap-4">
       <!-- Logo / Brand -->
-      <a href="{% url 'home' %}" class="flex items-center gap-[10px] group shrink-0">
-        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
-          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
-        </div>
+      <a href="{% url 'home' %}" class="flex items-center group shrink-0">
         <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#071a12]">
-          Vaultwork
+          VAULTED
         </span>
       </a>
 
@@ -62,16 +59,17 @@
       {% endif %}
 
       <!-- TITLE ROW -->
-      <div class="flex items-end justify-between">
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="font-heading font-bold text-[24px] leading-[32px] tracking-[-0.6px] text-[#071a12]">
-            Vaults
+            {% if active_tab == 'purchased' %}Purchased Deliverables{% else %}Vaults{% endif %}
           </h1>
           <p class="font-sans font-normal text-[14px] leading-[20px] text-[rgba(7,46,29,0.55)] pt-1">
-            Welcome back, {{ user.profile.display_name|default:user.first_name|default:'Remy' }}.
+            Welcome back, {{ user.profile.display_name|default:user.first_name|default:'Creator' }}.
           </p>
         </div>
 
+        {% if active_tab == 'created' %}
         <!-- New Vault CTA -->
         <a
           href="{% url 'create_vault' %}"
@@ -81,8 +79,39 @@
           <img src="{% static 'icons/plus-white.svg' %}" alt="" class="w-[15px] h-[15px]">
           <span>New vault</span>
         </a>
+        {% endif %}
       </div>
 
+      <!-- DUAL NAVIGATION TABS: CREATED VAULTS VS PURCHASED -->
+      <div class="flex items-center gap-2 border-b border-[rgba(7,46,29,0.12)] mt-6 mb-6">
+        <a
+          href="?tab=created"
+          class="flex items-center gap-2 px-4 py-3 font-sans font-semibold text-[14px] sm:text-[15px] border-b-2 transition-all {% if active_tab == 'created' %}border-[#0c6d38] text-[#0a4127]{% else %}border-transparent text-[rgba(7,46,29,0.5)] hover:text-[#071a12]{% endif %}"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+          </svg>
+          <span>Created Vaults</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-mono {% if active_tab == 'created' %}bg-[#edf7ef] text-[#0a5530] font-bold border border-[#6fc384]/30{% else %}bg-[rgba(7,46,29,0.06)] text-[rgba(7,46,29,0.6)]{% endif %}">
+            {{ total_vaults_count }}
+          </span>
+        </a>
+
+        <a
+          href="?tab=purchased"
+          class="flex items-center gap-2 px-4 py-3 font-sans font-semibold text-[14px] sm:text-[15px] border-b-2 transition-all {% if active_tab == 'purchased' %}border-[#0c6d38] text-[#0a4127]{% else %}border-transparent text-[rgba(7,46,29,0.5)] hover:text-[#071a12]{% endif %}"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          <span>Purchased</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-mono {% if active_tab == 'purchased' %}bg-[#edf7ef] text-[#0a5530] font-bold border border-[#6fc384]/30{% else %}bg-[rgba(7,46,29,0.06)] text-[rgba(7,46,29,0.6)]{% endif %}">
+            {{ purchased_count }}
+          </span>
+        </a>
+      </div>
+
+      {% if active_tab == 'created' %}
       <!-- 4 METRIC CARDS GRID -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6">
         <!-- Released this month -->
@@ -111,10 +140,10 @@
           </p>
         </div>
 
-        <!-- Client views (7d) -->
+        <!-- All-time client views -->
         <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[16px] p-5 shadow-[0px_1px_2px_rgba(7,46,29,0.04)]">
           <p class="font-mono text-[11px] font-normal leading-[16.5px] uppercase tracking-[0.55px] text-[rgba(7,46,29,0.45)]">
-            Client views (7d)
+            All-time views
           </p>
           <p class="font-heading font-bold text-[30px] leading-[36px] text-[#071a12] pt-2">
             {{ metrics.views_7d }}
@@ -136,33 +165,6 @@
             {{ metrics.active_sub }}
           </p>
         </div>
-      </div>
-
-      <!-- DRAG & DROP UPLOAD ZONE -->
-      <div class="pt-6">
-        <a
-          href="{% url 'create_vault' %}"
-          id="dropzone"
-          class="bg-[rgba(237,247,239,0.5)] border-2 border-[#6fc384] border-dashed rounded-[16px] px-6 py-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[rgba(237,247,239,0.85)] hover:border-[#0c6d38] transition-all group block"
-        >
-          <div class="w-[48px] h-[48px] rounded-[16px] bg-[#0c6d38] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform mx-auto">
-            <img src="{% static 'icons/upload-cloud.svg' %}" alt="Upload" class="w-[22px] h-[22px]">
-          </div>
-
-          <p class="font-heading font-bold text-[18px] leading-[28px] text-[#071a12] pt-3">
-            Drop deliverables to start a new vault
-          </p>
-
-          <p class="font-sans font-normal text-[14px] leading-[20px] text-[rgba(7,46,29,0.55)] pt-1">
-            PNG, JPG, PSD or ZIP up to 50 GB · previews auto-watermark on upload
-          </p>
-
-          <div class="pt-4">
-            <span class="inline-block bg-[#fbfdf9] border border-[rgba(12,109,56,0.4)] group-hover:border-[#0c6d38] text-[#0a5530] font-sans font-semibold text-[14px] leading-[20px] px-5 py-2 rounded-full shadow-sm transition-all">
-              Browse files
-            </span>
-          </div>
-        </a>
       </div>
 
       <!-- YOUR VAULTS TABLE SECTION -->
@@ -232,22 +234,19 @@
             <table class="w-full min-w-[740px] text-left border-collapse">
               <thead>
                 <tr class="border-b border-[rgba(7,46,29,0.08)]">
-                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[36%]">
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[46%]">
                     Vault
                   </th>
-                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[20%]">
-                    Client
-                  </th>
-                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[10%]">
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[12%]">
                     Views
                   </th>
-                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[10%]">
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[12%]">
                     Files
                   </th>
-                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[12%]">
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[14%]">
                     Price
                   </th>
-                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[12%]">
+                  <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[10%]">
                     Status
                   </th>
                   <th scope="col" class="px-5 py-3 font-mono font-medium text-[11px] leading-[16px] tracking-[0.55px] uppercase text-[rgba(7,46,29,0.45)] w-[6%] text-right">
@@ -261,7 +260,6 @@
                   class="vault-row border-t border-[rgba(7,46,29,0.08)] hover:bg-[#f4f7f2]/50 transition-colors"
                   data-status="{{ vault.status }}"
                   data-title="{{ vault.title|lower }}"
-                  data-client="{{ vault.client_handle|lower }}"
                 >
                   <!-- Vault title + thumbnail -->
                   <td class="px-5 py-3">
@@ -269,17 +267,10 @@
                       <div class="w-[36px] h-[36px] rounded-[8px] overflow-hidden shrink-0 border border-[rgba(7,46,29,0.08)] bg-slate-100">
                         <img src="{% static vault.thumbnail %}" alt="{{ vault.title }}" class="w-full h-full object-cover filter blur-[1px]">
                       </div>
-                      <span class="font-sans font-semibold text-[14px] leading-[20px] text-[#071a12] group-hover/link:text-[#0c6d38] truncate max-w-[200px] sm:max-w-[240px] transition-colors">
+                      <span class="font-sans font-semibold text-[14px] leading-[20px] text-[#071a12] group-hover/link:text-[#0c6d38] truncate max-w-[280px] sm:max-w-[360px] transition-colors">
                         {{ vault.title }}
                       </span>
                     </a>
-                  </td>
-
-                  <!-- Client -->
-                  <td class="px-5 py-3">
-                    <span class="font-mono text-[12px] leading-[16px] text-[rgba(7,46,29,0.6)]">
-                      {{ vault.client_handle }}
-                    </span>
                   </td>
 
                   <!-- Views -->
@@ -353,13 +344,20 @@
 
                         <button
                           type="button"
-                          onclick="confirmDeleteVault('{{ vault.id }}', '{{ vault.title|escapejs }}')"
-                          class="w-full text-left flex items-center gap-2 px-3.5 py-2 text-[13px] font-sans font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          onclick="confirmDeleteVault('{{ vault.id }}', '{{ vault.title|escapejs }}', {{ vault.has_paid_sales|yesno:'true,false' }})"
+                          class="w-full text-left flex items-center gap-2 px-3.5 py-2 text-[13px] font-sans font-medium {% if vault.has_paid_sales %}text-amber-700 hover:bg-amber-50{% else %}text-rose-600 hover:bg-rose-50{% endif %} transition-colors cursor-pointer"
                         >
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                          <span>Delete Vault</span>
+                          {% if vault.has_paid_sales %}
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                            </svg>
+                            <span>Archive Vault</span>
+                          {% else %}
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            <span>Delete Vault</span>
+                          {% endif %}
                         </button>
                       </div>
                     </div>
@@ -412,159 +410,215 @@
           </div>
         </div>
       </div>
+      {% else %}
+      <!-- PURCHASED DELIVERABLES SECTION -->
+      <div class="pt-2">
+        <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.1)] rounded-[16px] overflow-hidden shadow-[0px_1px_2px_rgba(7,46,29,0.04)]">
+          
+          <!-- Header -->
+          <div class="border-b border-[rgba(7,46,29,0.08)] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="font-heading font-bold text-[18px] leading-[28px] text-[#071a12]">
+                Your Library
+              </h2>
+              <p class="font-sans text-[13px] text-[rgba(7,46,29,0.6)]">
+                All deliverables you have purchased. Files are securely preserved and won't disappear.
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[12px] font-mono bg-[#edf7ef] text-[#0c6d38] font-bold border border-[#6fc384]/30">
+              {{ purchased_count }} Vault{{ purchased_count|pluralize }} Unlocked
+            </span>
+          </div>
+
+          <!-- Table Content -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[rgba(7,46,29,0.08)] bg-[#f4f7f2]/50 text-[11px] font-mono uppercase tracking-[0.55px] text-[rgba(7,46,29,0.5)]">
+                  <th class="py-3.5 px-5 font-medium">Deliverable Vault</th>
+                  <th class="py-3.5 px-4 font-medium">Download Status</th>
+                  <th class="py-3.5 px-4 font-medium">Contents</th>
+                  <th class="py-3.5 px-4 font-medium">Purchased Date</th>
+                  <th class="py-3.5 px-4 font-medium">Price</th>
+                  <th class="py-3.5 px-5 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[rgba(7,46,29,0.06)] text-[14px]">
+                {% for item in purchased_vaults %}
+                <tr class="hover:bg-[#f4f7f2]/40 transition-colors">
+                  <!-- Deliverable Info -->
+                  <td class="py-4 px-5">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 rounded-[10px] overflow-hidden bg-[#d3ecd8] shrink-0 border border-[rgba(7,46,29,0.1)]">
+                        <img src="{% static item.thumbnail %}" alt="{{ item.title }}" class="w-full h-full object-cover">
+                      </div>
+                      <div>
+                        <a href="{{ item.client_link }}" class="font-heading font-bold text-[15px] text-[#071a12] hover:text-[#0c6d38] transition-colors block">
+                          {{ item.title }}
+                        </a>
+                        <p class="font-sans text-[12px] text-[rgba(7,46,29,0.55)]">
+                          by <span class="font-medium text-[#071a12]">{{ item.creator_name }}</span>
+                          {% if item.is_archived %}
+                            <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-50 text-amber-800 border border-amber-200">
+                              Archived by creator
+                            </span>
+                          {% endif %}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- Download Status Badge -->
+                  <td class="py-4 px-4 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-mono font-medium border {{ item.download_badge_class }}">
+                      {% if item.is_new_download %}
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                      {% endif %}
+                      {{ item.download_badge_label }}
+                    </span>
+                  </td>
+
+                  <!-- Contents (Files & Size) -->
+                  <td class="py-4 px-4 whitespace-nowrap font-mono text-[13px] text-[rgba(7,46,29,0.7)]">
+                    {{ item.files_count }} file{{ item.files_count|pluralize }} · {{ item.total_size_bytes|filesizeformat }}
+                  </td>
+
+                  <!-- Purchased Date -->
+                  <td class="py-4 px-4 whitespace-nowrap font-mono text-[13px] text-[rgba(7,46,29,0.6)]">
+                    {{ item.paid_at|date:"M j, Y" }}
+                  </td>
+
+                  <!-- Price -->
+                  <td class="py-4 px-4 whitespace-nowrap font-mono font-semibold text-[13px] text-[#071a12]">
+                    {{ item.price_formatted }}
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="py-4 px-5 whitespace-nowrap text-right">
+                    <div class="flex items-center justify-end gap-2">
+                      <a
+                        href="{{ item.client_link }}"
+                        class="px-3.5 py-1.5 rounded-full bg-[#edf7ef] hover:bg-[#d3ecd8] text-[#0a5530] font-sans font-semibold text-[12px] transition-all border border-[#6fc384]/40 inline-flex items-center gap-1.5"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <span>View Files</span>
+                      </a>
+                      {% if item.download_token %}
+                        <a
+                          href="{% url 'download_vault_zip' item.download_token %}"
+                          class="px-3.5 py-1.5 rounded-full bg-[#0c6d38] hover:bg-[#0a5530] text-white font-sans font-semibold text-[12px] transition-all shadow-sm inline-flex items-center gap-1.5"
+                          title="Download complete ZIP"
+                        >
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                          </svg>
+                          <span>Download (.ZIP)</span>
+                        </a>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+                {% empty %}
+                <!-- Empty State -->
+                <tr>
+                  <td colspan="6" class="px-5 py-16 text-center">
+                    <div class="max-w-sm mx-auto flex flex-col items-center">
+                      <div class="w-12 h-12 rounded-2xl bg-[#edf7ef] border border-[#6fc384]/40 flex items-center justify-center text-[#0c6d38] mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
+                      </div>
+                      <p class="font-heading font-bold text-[18px] text-[#071a12]">No purchases yet</p>
+                      <p class="font-sans text-[14px] text-[rgba(7,46,29,0.6)] pt-1">
+                        When you pay to unlock creator vaults, your deliverables will be permanently saved here for download.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      {% endif %}
 
     </div>
   </main>
 </div>
 
-<!-- CREATE VAULT MODAL -->
-<div id="createVaultModal" class="fixed inset-0 z-50 hidden bg-[rgba(7,26,18,0.5)] backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] shadow-2xl max-w-lg w-full p-6 relative animate-in fade-in zoom-in-95 duration-150">
-    <!-- Close button -->
-    <button
-      type="button"
-      onclick="closeCreateModal()"
-      class="absolute top-5 right-5 text-[rgba(7,46,29,0.5)] hover:text-[#071a12] w-8 h-8 rounded-full flex items-center justify-center hover:bg-[rgba(7,46,29,0.06)] transition-all cursor-pointer"
-    >
-      ✕
-    </button>
-
-    <div class="mb-5">
-      <h3 class="font-heading font-bold text-[20px] text-[#071a12]">Create a new vault</h3>
-      <p class="font-sans text-[14px] text-[rgba(7,46,29,0.6)] pt-0.5">Deliver work with escrow protection. Files unlock automatically upon payment.</p>
+<!-- FULL-SCREEN DRAG & DROP OVERLAY -->
+<div id="globalDropOverlay" class="fixed inset-0 z-50 hidden bg-[rgba(12,109,56,0.18)] backdrop-blur-[2px] border-4 border-dashed border-[#0c6d38] pointer-events-none flex items-center justify-center transition-all duration-150">
+  <div class="bg-[#fbfdf9] border border-[#6fc384] rounded-[24px] px-8 py-6 shadow-2xl flex flex-col items-center justify-center text-center animate-in zoom-in-95">
+    <div class="w-16 h-16 rounded-[20px] bg-[#0c6d38] flex items-center justify-center shadow-md mb-3">
+      <img src="{% static 'icons/upload-cloud.svg' %}" alt="Drop deliverables" class="w-8 h-8">
     </div>
-
-    <form method="post" action="{% url 'create_vault' %}" enctype="multipart/form-data" class="space-y-4">
-      {% csrf_token %}
-
-      <div>
-        <label for="modalTitle" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-          Vault Title *
-        </label>
-        <input
-          type="text"
-          name="title"
-          id="modalTitle"
-          required
-          placeholder="e.g. Brand Identity Pack"
-          class="w-full px-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
-        >
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label for="modalClient" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-            Client Handle / Name
-          </label>
-          <input
-            type="text"
-            name="client_handle"
-            id="modalClient"
-            placeholder="@studio.kettle"
-            class="w-full px-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
-          >
-        </div>
-
-        <div>
-          <label for="modalPrice" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-            Price (USD)
-          </label>
-          <div class="relative">
-            <span class="absolute left-3.5 top-2.5 text-[14px] text-[rgba(7,46,29,0.5)]">$</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              name="price"
-              id="modalPrice"
-              placeholder="480.00"
-              class="w-full pl-7 pr-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
-            >
-          </div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label for="modalStatus" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-            Status
-          </label>
-          <select
-            name="status"
-            id="modalStatus"
-            class="w-full px-3.5 py-2.5 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[14px] text-[#071a12] outline-none transition-all cursor-pointer"
-          >
-            <option value="pending" selected>Awaiting payment (Pending)</option>
-            <option value="draft">Draft</option>
-            <option value="viewed">Viewed by client</option>
-            <option value="paid">Paid</option>
-            <option value="released">Released</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="modalFiles" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-            Deliverable Files
-          </label>
-          <input
-            type="file"
-            name="files"
-            id="modalFiles"
-            multiple
-            class="w-full text-[12px] text-[rgba(7,46,29,0.7)] file:mr-2 file:py-2 file:px-3 file:rounded-full file:border-0 file:text-[12px] file:font-semibold file:bg-[#edf7ef] file:text-[#0c6d38] hover:file:bg-[#d3ecd8] cursor-pointer"
-          >
-        </div>
-      </div>
-
-      <div>
-        <label for="modalDesc" class="block font-mono text-[11px] font-medium uppercase tracking-[0.55px] text-[rgba(7,46,29,0.6)] mb-1">
-          Deliverable Notes (Optional)
-        </label>
-        <textarea
-          name="description"
-          id="modalDesc"
-          rows="2"
-          placeholder="Brief description of the delivered files..."
-          class="w-full px-3.5 py-2 rounded-[10px] bg-[#f4f7f2] border border-[rgba(7,46,29,0.15)] focus:border-[#0c6d38] focus:bg-white text-[13px] text-[#071a12] outline-none transition-all placeholder-[rgba(7,46,29,0.4)]"
-        ></textarea>
-      </div>
-
-      <div class="flex items-center justify-end gap-3 pt-3">
-        <button
-          type="button"
-          onclick="closeCreateModal()"
-          class="px-4 py-2 rounded-full font-sans font-medium text-[14px] text-[rgba(7,46,29,0.7)] hover:text-[#071a12] hover:bg-[rgba(7,46,29,0.05)] transition-all cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          class="px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] shadow-sm transition-all cursor-pointer"
-        >
-          Save to Database
-        </button>
-      </div>
-    </form>
+    <h3 class="font-heading font-bold text-[20px] text-[#071a12]">Drop deliverables anywhere</h3>
+    <p class="font-sans text-[14px] text-[rgba(7,46,29,0.65)] pt-1">Release to start a new vault with your folders and files</p>
   </div>
 </div>
 
 <!-- CLIENT INTERACTIONS JAVASCRIPT -->
 <script>
-function openCreateModal(prefillTitle = '') {
-  const modal = document.getElementById('createVaultModal');
-  const titleInput = document.getElementById('modalTitle');
-  if (modal) {
-    modal.classList.remove('hidden');
-    if (titleInput) {
-      if (prefillTitle) titleInput.value = prefillTitle;
-      titleInput.focus();
+// Helper: recursively extract files from DataTransferItems (supporting directory drops)
+async function extractDroppedFiles(dataTransfer) {
+  const fileEntries = [];
+
+  async function traverseFileTree(item, path = '') {
+    if (item.isFile) {
+      await new Promise((resolve) => {
+        item.file((file) => {
+          // Attach relative path property similar to webkitRelativePath
+          file.customRelativePath = path ? `${path}/${file.name}` : file.name;
+          fileEntries.push(file);
+          resolve();
+        }, () => resolve());
+      });
+    } else if (item.isDirectory) {
+      const dirReader = item.createReader();
+      const readEntries = () => new Promise((resolve) => {
+        dirReader.readEntries(async (entries) => {
+          if (entries.length === 0) {
+            resolve();
+          } else {
+            for (const entry of entries) {
+              await traverseFileTree(entry, path ? `${path}/${item.name}` : item.name);
+            }
+            // Directory readers may return entries in batches
+            await readEntries();
+            resolve();
+          }
+        }, () => resolve());
+      });
+      await readEntries();
     }
   }
-}
 
-function closeCreateModal() {
-  const modal = document.getElementById('createVaultModal');
-  if (modal) modal.classList.add('hidden');
+  const items = dataTransfer.items;
+  if (items && items.length > 0 && (items[0].getAsEntry || items[0].webkitGetAsEntry)) {
+    const queue = [];
+    for (let i = 0; i < items.length; i++) {
+      const entry = items[i].webkitGetAsEntry ? items[i].webkitGetAsEntry() : (items[i].getAsEntry ? items[i].getAsEntry() : null);
+      if (entry) {
+        queue.push(traverseFileTree(entry));
+      }
+    }
+    await Promise.all(queue);
+  }
+
+  // Fallback to standard files if no entries extracted
+  if (fileEntries.length === 0 && dataTransfer.files && dataTransfer.files.length > 0) {
+    for (let i = 0; i < dataTransfer.files.length; i++) {
+      const f = dataTransfer.files[i];
+      f.customRelativePath = f.webkitRelativePath || f.name;
+      fileEntries.push(f);
+    }
+  }
+
+  return fileEntries;
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -572,10 +626,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const rows = document.querySelectorAll('.vault-row');
   const searchInput = document.getElementById('vaultSearchInput');
   const noMatchRow = document.getElementById('noMatchRow');
-  const dropzone = document.getElementById('dropzone');
-  const newVaultButton = document.getElementById('newVaultButton');
-  const modalFileInput = document.getElementById('modalFiles');
-  const modal = document.getElementById('createVaultModal');
+  const globalDropOverlay = document.getElementById('globalDropOverlay');
 
   let activeFilter = 'all';
   let searchTerm = '';
@@ -609,10 +660,9 @@ document.addEventListener('DOMContentLoaded', function() {
     rows.forEach(row => {
       const rowStatus = row.getAttribute('data-status');
       const rowTitle = row.getAttribute('data-title') || '';
-      const rowClient = row.getAttribute('data-client') || '';
 
       const matchesStatus = (activeFilter === 'all') || (rowStatus === activeFilter);
-      const matchesSearch = !searchTerm || rowTitle.includes(searchTerm) || rowClient.includes(searchTerm);
+      const matchesSearch = !searchTerm || rowTitle.includes(searchTerm);
 
       if (matchesStatus && matchesSearch) {
         row.classList.remove('hidden-row');
@@ -631,66 +681,80 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  // Open modal on "New vault" click
-  if (newVaultButton) {
-    newVaultButton.addEventListener('click', function() {
-      openCreateModal();
-    });
+  // Full-screen drag and drop check for files or folders
+  let dragCounter = 0;
+
+  function hasFileOrFolder(e) {
+    if (!e.dataTransfer || !e.dataTransfer.types) return false;
+    return Array.from(e.dataTransfer.types).includes('Files');
   }
 
-  // Dropzone Interaction
-  if (dropzone) {
-    dropzone.addEventListener('click', function() {
-      openCreateModal();
-    });
+  window.addEventListener('dragenter', function(e) {
+    if (hasFileOrFolder(e)) {
+      e.preventDefault();
+      dragCounter++;
+      if (globalDropOverlay) {
+        globalDropOverlay.classList.remove('hidden');
+      }
+    }
+  }, false);
 
-    ['dragenter', 'dragover'].forEach(eventName => {
-      dropzone.addEventListener(eventName, function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        dropzone.classList.add('bg-[rgba(237,247,239,0.95)]', 'border-[#0c6d38]');
-      }, false);
-    });
+  window.addEventListener('dragover', function(e) {
+    if (hasFileOrFolder(e)) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  }, false);
 
-    ['dragleave', 'drop'].forEach(eventName => {
-      dropzone.addEventListener(eventName, function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        dropzone.classList.remove('bg-[rgba(237,247,239,0.95)]', 'border-[#0c6d38]');
-      }, false);
-    });
-
-    dropzone.addEventListener('drop', function(e) {
-      const dt = e.dataTransfer;
-      const files = dt.files;
-      if (files.length > 0) {
-        const firstFileName = files[0].name.replace(/\.[^/.]+$/, "");
-        const formattedTitle = firstFileName.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        openCreateModal(formattedTitle);
-        if (modalFileInput) {
-          modalFileInput.files = files;
+  window.addEventListener('dragleave', function(e) {
+    if (hasFileOrFolder(e)) {
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        if (globalDropOverlay) {
+          globalDropOverlay.classList.add('hidden');
         }
       }
-    });
-  }
+    }
+  }, false);
 
-  // Close modal on escape key
+  window.addEventListener('drop', async function(e) {
+    if (hasFileOrFolder(e)) {
+      e.preventDefault();
+      dragCounter = 0;
+      if (globalDropOverlay) {
+        globalDropOverlay.classList.add('hidden');
+      }
+
+      const files = await extractDroppedFiles(e.dataTransfer);
+      if (files.length > 0) {
+        // Store dropped deliverables in sessionStorage for create_vault page to consume
+        try {
+          const serializableItems = [];
+          for (const file of files) {
+            serializableItems.push({
+              name: file.name,
+              size: file.size,
+              type: file.type,
+              relativePath: file.customRelativePath || file.name
+            });
+          }
+          sessionStorage.setItem('pending_vault_drops', JSON.stringify(serializableItems));
+        } catch (err) {
+          console.error('Error saving pending drop items to sessionStorage', err);
+        }
+        window.location.href = "{% url 'create_vault' %}?from_drop=1";
+      }
+    }
+  }, false);
+
+  // Close modals on escape key
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
-      if (modal && !modal.classList.contains('hidden')) closeCreateModal();
       closeDashDeleteModal();
       document.querySelectorAll('.vault-dropdown').forEach(d => d.classList.add('hidden'));
     }
   });
-
-  // Close modal when clicking outside
-  if (modal) {
-    modal.addEventListener('click', function(e) {
-      if (e.target === modal) {
-        closeCreateModal();
-      }
-    });
-  }
 });
 
 // Dropdown Toggle
@@ -728,15 +792,56 @@ function copyLinkToClipboard(url, btnElement) {
   });
 }
 
-// Dashboard Delete Modal
-function confirmDeleteVault(vaultId, vaultTitle) {
+// Dashboard Delete / Archive Modal
+function confirmDeleteVault(vaultId, vaultTitle, hasPaidSales) {
   document.querySelectorAll('.vault-dropdown').forEach(d => d.classList.add('hidden'));
   const modal = document.getElementById('dashDeleteModal');
+  const titleHeader = document.getElementById('dashDeleteModalTitle');
   const titleSpan = document.getElementById('dashDeleteVaultTitle');
+  const descParagraph = document.getElementById('dashDeleteModalDesc');
+  const submitBtn = document.getElementById('dashDeleteSubmitBtn');
+  const iconContainer = document.getElementById('dashDeleteIconContainer');
   const form = document.getElementById('dashDeleteVaultForm');
 
   if (titleSpan) titleSpan.textContent = `"${vaultTitle}"`;
   if (form) form.action = `/vaults/${vaultId}/delete/`;
+
+  if (hasPaidSales) {
+    if (titleHeader) titleHeader.textContent = "Archive this vault?";
+    if (descParagraph) {
+      descParagraph.innerHTML = `This vault has completed sales. To ensure paying clients never lose access, <strong id="dashDeleteVaultTitle" class="text-[#071a12]">"${vaultTitle}"</strong> will be <strong>archived</strong> and unlisted from public view, but files remain safe in their purchase libraries.`;
+    }
+    if (submitBtn) {
+      submitBtn.textContent = "Yes, archive vault";
+      submitBtn.className = "px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-all cursor-pointer";
+    }
+    if (iconContainer) {
+      iconContainer.className = "w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center mb-4 text-amber-600";
+      iconContainer.innerHTML = `
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+        </svg>
+      `;
+    }
+  } else {
+    if (titleHeader) titleHeader.textContent = "Delete this vault?";
+    if (descParagraph) {
+      descParagraph.innerHTML = `Are you sure you want to permanently delete <strong id="dashDeleteVaultTitle" class="text-[#071a12]">"${vaultTitle}"</strong>? All folders, deliverables, and client links will be permanently removed. This cannot be undone.`;
+    }
+    if (submitBtn) {
+      submitBtn.textContent = "Yes, delete vault";
+      submitBtn.className = "px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer";
+    }
+    if (iconContainer) {
+      iconContainer.className = "w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center mb-4 text-rose-600";
+      iconContainer.innerHTML = `
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      `;
+    }
+  }
+
   if (modal) modal.classList.remove('hidden');
 }
 
@@ -749,14 +854,14 @@ function closeDashDeleteModal() {
 <!-- DASHBOARD DELETE VAULT MODAL -->
 <div id="dashDeleteModal" class="fixed inset-0 z-50 hidden bg-[rgba(7,26,18,0.6)] backdrop-blur-sm flex items-center justify-center p-4">
   <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.15)] rounded-[20px] shadow-2xl max-w-md w-full p-6 relative">
-    <div class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center mb-4 text-rose-600">
+    <div id="dashDeleteIconContainer" class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center mb-4 text-rose-600">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
       </svg>
     </div>
 
-    <h3 class="font-heading font-bold text-[20px] text-[#071a12] mb-1">Delete this vault?</h3>
-    <p class="font-sans text-[14px] leading-[20px] text-[rgba(7,46,29,0.65)] mb-6">
+    <h3 id="dashDeleteModalTitle" class="font-heading font-bold text-[20px] text-[#071a12] mb-1">Delete this vault?</h3>
+    <p id="dashDeleteModalDesc" class="font-sans text-[14px] leading-[20px] text-[rgba(7,46,29,0.65)] mb-6">
       Are you sure you want to permanently delete <strong id="dashDeleteVaultTitle" class="text-[#071a12]">this vault</strong>? All folders, deliverables, and client links will be removed. This cannot be undone.
     </p>
 
@@ -771,6 +876,7 @@ function closeDashDeleteModal() {
       <form id="dashDeleteVaultForm" method="post" action="" class="inline">
         {% csrf_token %}
         <button
+          id="dashDeleteSubmitBtn"
           type="submit"
           class="px-5 py-2 rounded-full font-sans font-semibold text-[14px] bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all cursor-pointer"
         >

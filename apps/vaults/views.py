@@ -13,6 +13,7 @@ from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 from django.utils import timezone
 from .models import Vault, Folder, File
+from .utils import generate_watermarked_image
 from apps.payments.models import Payment
 
 def home(request):
@@ -62,12 +63,12 @@ def dashboard(request):
         escrow_str = f"${escrow_cents / 100:,.2f}"
     escrow_sub = f"{escrow_count} vault{'s' if escrow_count != 1 else ''} pending"
 
-    # 3. Client views (7d)
+    # 3. All-time client views
     total_views = user_vaults.aggregate(total=Sum('views_count'))['total'] or 0
     views_sub = "across all links" if total_views > 0 else "0 views recorded"
 
     # 4. Active vaults
-    active_count = user_vaults.exclude(status__in=['released', 'paid']).count()
+    active_count = user_vaults.filter(is_archived=False).exclude(status__in=['released', 'paid', 'archived']).count()
     active_sub = "across all clients"
 
     metrics = {
@@ -86,6 +87,7 @@ def dashboard(request):
         badge_bg, badge_text = v.badge_styles
         thumb = v.thumbnail
         client_link = request.build_absolute_uri(reverse('public_vault', kwargs={'sharing_token': v.sharing_token}))
+        has_paid_sales = v.payments.filter(status='succeeded').exists()
         vaults_list.append({
             'id': str(v.id),
             'sharing_token': str(v.sharing_token),
@@ -97,16 +99,83 @@ def dashboard(request):
             'price_formatted': v.formatted_price,
             'status': v.status_category,
             'status_label': v.status_label,
+            'is_archived': v.is_archived,
+            'has_paid_sales': has_paid_sales,
             'badge_bg': badge_bg,
             'badge_text': badge_text,
             'thumbnail': thumb,
             'created_at': v.created_at,
         })
 
+    active_tab = request.GET.get('tab', 'created')
+    if active_tab not in ['created', 'purchased']:
+        active_tab = 'created'
+
+    # Query purchased vaults for this user
+    purchased_payments = Payment.objects.filter(
+        client=user,
+        status='succeeded'
+    ).select_related('vault', 'vault__creator', 'vault__creator__profile').prefetch_related('vault__files').order_by('-paid_at')
+
+    purchased_vaults_list = []
+    for payment in purchased_payments:
+        v = payment.vault
+        creator_name = (
+            v.creator.profile.display_name
+            if hasattr(v.creator, 'profile') and v.creator.profile.display_name
+            else (f"@{v.creator.username}" if v.creator.username else v.creator.email)
+        )
+        files_qs = v.files.all()
+        total_files = len(files_qs)
+        total_size = sum(f.file_size_bytes or 0 for f in files_qs)
+
+        try:
+            download_link = payment.download_link
+        except Exception:
+            download_link = None
+
+        download_count = download_link.download_count if download_link else 0
+        downloaded_at = download_link.downloaded_at if download_link else None
+
+        if download_count == 0:
+            download_badge_label = 'Ready to download'
+            download_badge_class = 'bg-[#edf7ef] text-[#0a5530] border-[#6fc384]/40'
+            is_new_download = True
+        else:
+            download_badge_label = f'Downloaded ({download_count}x)'
+            download_badge_class = 'bg-stone-100 text-stone-600 border-stone-200'
+            is_new_download = False
+
+        price_str = f"${payment.amount_cents / 100:,.2f}" if payment.amount_cents % 100 != 0 else f"${payment.amount_cents // 100:,}"
+
+        purchased_vaults_list.append({
+            'payment_id': payment.id,
+            'vault_id': v.id,
+            'title': v.title,
+            'sharing_token': str(v.sharing_token),
+            'creator_name': creator_name,
+            'client_link': reverse('public_vault', kwargs={'sharing_token': v.sharing_token}),
+            'paid_at': payment.paid_at or payment.created_at,
+            'price_formatted': price_str,
+            'files_count': total_files,
+            'total_size_bytes': total_size,
+            'thumbnail': v.thumbnail,
+            'is_archived': v.is_archived,
+            'download_count': download_count,
+            'downloaded_at': downloaded_at,
+            'download_badge_label': download_badge_label,
+            'download_badge_class': download_badge_class,
+            'is_new_download': is_new_download,
+            'download_token': download_link.token if download_link else None,
+        })
+
     context = {
         'metrics': metrics,
         'vaults': vaults_list,
         'total_vaults_count': user_vaults.count(),
+        'purchased_vaults': purchased_vaults_list,
+        'purchased_count': len(purchased_vaults_list),
+        'active_tab': active_tab,
         'user': user,
     }
     return render(request, 'vaults/dashboard.html', context)
@@ -157,7 +226,7 @@ def create_vault(request):
             vault = Vault.objects.create(
                 creator=request.user,
                 title=title,
-                client_handle=client_handle or '@private link',
+                client_handle=client_handle or '',
                 price_cents=price_cents,
                 description=description,
                 status=vault_status,
@@ -208,7 +277,10 @@ def create_vault(request):
                 folder_db_map[fid] = folder_obj
 
             uploaded_files = request.FILES.getlist('uploaded_files') or request.FILES.getlist('files')
-            uploaded_by_name = {f.name: f for f in uploaded_files}
+            from collections import defaultdict
+            uploaded_by_name = defaultdict(list)
+            for f in uploaded_files:
+                uploaded_by_name[f.name].append(f)
 
             for meta in files_meta:
                 fname = meta.get('name', '')
@@ -216,7 +288,8 @@ def create_vault(request):
                 client_folder_id = str(meta.get('folderId')) if meta.get('folderId') else None
                 db_folder = folder_db_map.get(client_folder_id)
 
-                real_file = uploaded_by_name.get(fname)
+                file_list = uploaded_by_name.get(fname)
+                real_file = file_list.pop(0) if file_list else None
                 save_path = f"vaults/{vault.id}/{fname}"
 
                 if real_file:
@@ -231,13 +304,27 @@ def create_vault(request):
 
                 is_image = file_type.startswith('image') or os.path.splitext(fname)[1].lower() in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']
 
+                preview_path = None
+                if is_image and real_file:
+                    try:
+                        real_file.seek(0)
+                        wm_bytes, wm_mime, wm_ext = generate_watermarked_image(real_file.read())
+                        real_file.seek(0)
+                        if wm_bytes:
+                            base_name, _ = os.path.splitext(os.path.basename(actual_path))
+                            preview_filename = f"{base_name}_preview{wm_ext}"
+                            preview_save_path = f"vaults/{vault.id}/previews/{preview_filename}"
+                            preview_path = default_storage.save(preview_save_path, ContentFile(wm_bytes))
+                    except Exception:
+                        preview_path = None
+
                 File.objects.create(
                     vault=vault,
                     folder=db_folder,
                     original_filename=fname,
                     file_type=file_type[:50],
                     storage_path=actual_path,
-                    preview_path=actual_path if is_image and real_file else None,
+                    preview_path=preview_path,
                     file_size_bytes=file_size,
                     preview_status='completed'
                 )
@@ -250,13 +337,27 @@ def create_vault(request):
                     file_size = real_file.size
                     file_type = real_file.content_type[:50] if hasattr(real_file, 'content_type') and real_file.content_type else os.path.splitext(fname)[1][1:] or 'file'
                     is_image = file_type.startswith('image') or os.path.splitext(fname)[1].lower() in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']
+                    preview_path = None
+                    if is_image:
+                        try:
+                            real_file.seek(0)
+                            wm_bytes, wm_mime, wm_ext = generate_watermarked_image(real_file.read())
+                            real_file.seek(0)
+                            if wm_bytes:
+                                base_name, _ = os.path.splitext(os.path.basename(actual_path))
+                                preview_filename = f"{base_name}_preview{wm_ext}"
+                                preview_save_path = f"vaults/{vault.id}/previews/{preview_filename}"
+                                preview_path = default_storage.save(preview_save_path, ContentFile(wm_bytes))
+                        except Exception:
+                            preview_path = None
+
                     File.objects.create(
                         vault=vault,
                         folder=None,
                         original_filename=fname,
                         file_type=file_type[:50],
                         storage_path=actual_path,
-                        preview_path=actual_path if is_image else None,
+                        preview_path=preview_path,
                         file_size_bytes=file_size,
                         preview_status='completed'
                     )
@@ -286,13 +387,27 @@ def vault_detail(request, vault_id):
             ext = os.path.splitext(f.name)[1].lower()
             file_type = f.content_type[:50] if hasattr(f, 'content_type') and f.content_type else ext[1:] or 'file'
             is_image = file_type.startswith('image') or ext in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']
+            preview_path = None
+            if is_image:
+                try:
+                    f.seek(0)
+                    wm_bytes, wm_mime, wm_ext = generate_watermarked_image(f.read())
+                    f.seek(0)
+                    if wm_bytes:
+                        base_name, _ = os.path.splitext(os.path.basename(actual_path))
+                        preview_filename = f"{base_name}_preview{wm_ext}"
+                        preview_save_path = f"vaults/{vault.id}/previews/{preview_filename}"
+                        preview_path = default_storage.save(preview_save_path, ContentFile(wm_bytes))
+                except Exception:
+                    preview_path = None
+
             File.objects.create(
                 vault=vault,
                 folder=folder_obj,
                 original_filename=f.name,
                 file_type=file_type[:50],
                 storage_path=actual_path,
-                preview_path=actual_path if is_image else None,
+                preview_path=preview_path,
                 file_size_bytes=f.size,
                 preview_status='completed'
             )
@@ -392,14 +507,21 @@ def delete_vault(request, vault_id):
     vault = get_object_or_404(Vault, id=vault_id, creator=request.user)
     if request.method == 'POST':
         title = vault.title
-        # Delete all media files from storage (both storage_path and preview_path)
-        for f in vault.files.all():
-            paths = {f.storage_path, f.preview_path} - {None, ''}
-            for p in paths:
-                try:
-                    default_storage.delete(p)
-                except Exception:
-                    pass
+        has_paid_orders = vault.payments.filter(status='succeeded').exists()
+
+        if has_paid_orders:
+            # Soft delete (archive): keep files and DB records intact for paying buyers
+            vault.is_archived = True
+            vault.status = 'archived'
+            vault.save(update_fields=['is_archived', 'status', 'updated_at'])
+            messages.info(
+                request,
+                f"Vault \"{title}\" has been archived and unlisted from public view. Deliverables remain preserved for clients who purchased it."
+            )
+            return redirect('dashboard')
+
+        # Hard delete (only when no completed purchases exist)
+        # Note: File records handle physical storage deletion via post_delete signal
         vault.delete()
         messages.success(request, f"Vault \"{title}\" has been deleted.")
         return redirect('dashboard')
@@ -413,22 +535,7 @@ def delete_folder(request, vault_id, folder_id):
     folder = get_object_or_404(Folder, id=folder_id, vault=vault)
     if request.method == 'POST':
         folder_name = folder.name
-        # Collect all subfolder IDs recursively
-        def collect_folder_ids(f_id):
-            sub_ids = [f_id]
-            for child in Folder.objects.filter(parent_folder_id=f_id, vault=vault):
-                sub_ids.extend(collect_folder_ids(child.id))
-            return sub_ids
-
-        all_folder_ids = collect_folder_ids(folder.id)
-        # Delete associated files from storage
-        for f in File.objects.filter(vault=vault, folder_id__in=all_folder_ids):
-            paths = {f.storage_path, f.preview_path} - {None, ''}
-            for p in paths:
-                try:
-                    default_storage.delete(p)
-                except Exception:
-                    pass
+        # Subfolders and associated File records cascade-delete and trigger cleanup_file_storage signal
         folder.delete()
         messages.success(request, f"Folder \"{folder_name}\" has been deleted.")
     return redirect('vault_detail', vault_id=vault_id)
@@ -440,12 +547,7 @@ def delete_file(request, vault_id, file_id):
     file_obj = get_object_or_404(File, id=file_id, vault=vault)
     if request.method == 'POST':
         filename = file_obj.original_filename
-        paths = {file_obj.storage_path, file_obj.preview_path} - {None, ''}
-        for p in paths:
-            try:
-                default_storage.delete(p)
-            except Exception:
-                pass
+        # Deletion cleans up physical storage via cleanup_file_storage post_delete signal
         file_obj.delete()
         messages.success(request, f"File \"{filename}\" has been deleted.")
     return redirect('vault_detail', vault_id=vault_id)
@@ -488,27 +590,44 @@ def public_vault_view(request, sharing_token):
     files_data = []
     is_cloud_storage = hasattr(default_storage, 'bucket_name')
     for file in files_qs:
-        file_url = None
-        if is_cloud_storage:
-            target_path = file.preview_path or file.storage_path
-            if target_path:
-                try:
-                    file_url = default_storage.url(target_path)
-                except Exception:
-                    file_url = None
-        else:
-            if file.preview_path and default_storage.exists(file.preview_path):
-                try:
-                    file_url = default_storage.url(file.preview_path)
-                except Exception:
-                    file_url = f"/media/{file.preview_path.lstrip('/')}"
-            elif file.storage_path and default_storage.exists(file.storage_path):
-                try:
-                    file_url = default_storage.url(file.storage_path)
-                except Exception:
-                    file_url = f"/media/{file.storage_path.lstrip('/')}"
+        ext = os.path.splitext(file.original_filename or '')[1].lower()
+        is_image_file = (file.file_type or '').startswith('image') or ext in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']
+        is_video_file = (file.file_type or '').startswith('video') or ext in ['.mp4', '.mov', '.webm', '.mkv', '.avi', '.m4v']
+        is_audio_file = (file.file_type or '').startswith('audio') or ext in ['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac']
 
-        if not file_url:
+        # Ensure image has watermarked preview generated
+        if is_image_file and file.storage_path and (not file.preview_path or file.preview_path == file.storage_path):
+            try:
+                if default_storage.exists(file.storage_path):
+                    with default_storage.open(file.storage_path, 'rb') as orig_f:
+                        wm_bytes, wm_mime, wm_ext = generate_watermarked_image(orig_f.read())
+                        if wm_bytes:
+                            base_name, _ = os.path.splitext(file.original_filename or 'file')
+                            preview_filename = f"{base_name}_preview{wm_ext}"
+                            preview_save_path = f"vaults/{vault.id}/previews/{preview_filename}"
+                            saved_preview = default_storage.save(preview_save_path, ContentFile(wm_bytes))
+                            file.preview_path = saved_preview
+                            file.save(update_fields=['preview_path'])
+            except Exception:
+                pass
+
+        file_url = None
+        preview_url = None
+
+        target_path = file.preview_path if is_image_file else file.storage_path
+        if not target_path and is_image_file:
+            target_path = file.storage_path
+
+        if target_path:
+            try:
+                if is_cloud_storage:
+                    file_url = default_storage.url(target_path)
+                elif default_storage.exists(target_path):
+                    file_url = default_storage.url(target_path)
+            except Exception:
+                file_url = None
+
+        if not file_url and is_image_file:
             fname_lower = (file.original_filename or '').lower()
             v_title_lower = (vault.title or '').lower()
             if 'aurora' in fname_lower or 'aurora' in v_title_lower:
@@ -521,7 +640,7 @@ def public_vault_view(request, sharing_token):
                 file_url = "/static/images/vault-album.png"
             elif 'tarot' in fname_lower or 'tarot' in v_title_lower:
                 file_url = "/static/images/vault-tarot.png"
-            elif any(fname_lower.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']):
+            else:
                 thumb = vault.thumbnail
                 file_url = f"/static/{thumb}" if thumb and not thumb.startswith('/') else (thumb or "/static/images/demo-preview.png")
 
@@ -531,6 +650,9 @@ def public_vault_view(request, sharing_token):
             'size': file.file_size_bytes or 0,
             'folderId': str(file.folder_id) if file.folder_id else None,
             'type': file.file_type or '',
+            'is_image': is_image_file,
+            'is_video': is_video_file,
+            'is_audio': is_audio_file,
             'url': file_url,
             'preview_status': file.preview_status,
         })
@@ -564,6 +686,18 @@ def public_vault_view(request, sharing_token):
         else (f"@{vault.creator.username}" if vault.creator.username else vault.creator.email)
     )
 
+    user_has_paid = False
+    download_token = None
+    if request.user.is_authenticated:
+        paid_payment = vault.payments.filter(client=request.user, status='succeeded').first()
+        if paid_payment:
+            user_has_paid = True
+            try:
+                if hasattr(paid_payment, 'download_link') and paid_payment.download_link:
+                    download_token = paid_payment.download_link.token
+            except Exception:
+                download_token = None
+
     context = {
         'vault': vault,
         'creator_name': creator_name,
@@ -574,6 +708,9 @@ def public_vault_view(request, sharing_token):
         'total_files': files_qs.count(),
         'total_size': total_size,
         'folders_sql_query': str(folders_qs.query),
+        'user_has_paid': user_has_paid,
+        'is_archived': vault.is_archived,
+        'download_token': download_token,
     }
     return render(request, 'vaults/public_vault.html', context)
 

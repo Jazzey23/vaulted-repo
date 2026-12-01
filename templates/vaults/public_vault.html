@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ vault.title }} — Vaultwork{% endblock %}
+{% block title %}{{ vault.title }} — VAULTED{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -29,23 +29,41 @@
   <header class="sticky top-0 z-40 backdrop-blur-md bg-[#072e1d]/90 border-b border-[rgba(251,253,249,0.1)]">
     <div class="max-w-[1152px] mx-auto px-5 py-4 flex items-center justify-between">
       <!-- Logo / Brand -->
-      <a href="{% url 'home' %}" class="flex items-center gap-[10px] group">
-        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm group-hover:bg-[#128a45] transition-colors">
-          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
-        </div>
+      <a href="{% url 'home' %}" class="flex items-center group">
         <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#fbfdf9]">
-          Vaultwork
+          VAULTED
         </span>
       </a>
 
       <!-- Right Nav Link -->
       <div class="flex items-center gap-3">
-        <a
-          href="{% url 'dashboard' %}"
-          class="font-sans font-semibold text-[14px] text-[rgba(251,253,249,0.7)] hover:text-[#fbfdf9] transition-colors"
-        >
-          Dashboard
-        </a>
+        {% if request.user.is_authenticated %}
+          <a
+            href="{% url 'dashboard' %}"
+            class="font-sans font-semibold text-[14px] text-[rgba(251,253,249,0.8)] hover:text-[#fbfdf9] transition-colors"
+          >
+            Dashboard
+          </a>
+          <a
+            href="{% url 'logout' %}"
+            class="font-sans text-[13px] text-[rgba(251,253,249,0.5)] hover:text-[#fbfdf9] transition-colors"
+          >
+            Log out
+          </a>
+        {% else %}
+          <a
+            href="{% url 'login' %}?next={{ request.get_full_path }}"
+            class="font-sans font-medium text-[14px] text-[rgba(251,253,249,0.8)] hover:text-[#fbfdf9] transition-colors"
+          >
+            Log in
+          </a>
+          <a
+            href="{% url 'register' %}?next={{ request.get_full_path }}"
+            class="px-3.5 py-1.5 rounded-full bg-[#128a45] hover:bg-[#0c6d38] text-white font-sans font-semibold text-[13px] transition-all shadow-sm"
+          >
+            Sign up
+          </a>
+        {% endif %}
       </div>
     </div>
   </header>
@@ -77,23 +95,28 @@
       </div>
 
       <!-- TWO COLUMN WORKSPACE -->
-      <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-6 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-6 items-start">
 
         <!-- LEFT COLUMN: WATERMARKED LOWERED RESOLUTION PREVIEW -->
-        <div class="bg-[#fbfdf9] border border-[rgba(251,253,249,0.1)] rounded-[24px] p-4 sm:p-5 shadow-2xl flex flex-col justify-between">
-          <div class="bg-[#d3ecd8] rounded-[16px] overflow-hidden relative min-h-[380px] sm:min-h-[430px] flex items-center justify-center">
+        <div class="min-w-0 bg-[#fbfdf9] border border-[rgba(251,253,249,0.1)] rounded-[24px] p-4 sm:p-5 shadow-2xl flex flex-col justify-between">
+          <div id="previewWrapper" class="w-full bg-[#d3ecd8] rounded-[16px] overflow-hidden relative min-h-[380px] sm:min-h-[430px] flex items-center justify-center select-none" oncontextmenu="return false;">
 
-            <!-- PREVIEW IMAGE DISPLAY (WATERMARKED & LOWERED RESOLUTION) -->
+            <!-- 1. PREVIEW IMAGE DISPLAY (WATERMARKED & LOWERED RESOLUTION) -->
             <div id="imagePreviewContainer" class="relative w-full h-full flex items-center justify-center overflow-hidden">
               <img
                 id="clientPreviewImg"
                 src="{% if initial_preview_url %}{{ initial_preview_url }}{% else %}{% static demo_preview_image %}{% endif %}"
                 alt="Vault preview"
                 class="w-full h-full object-cover filter blur-[2px] transition-all duration-300 pointer-events-none select-none max-h-[460px]"
+                draggable="false"
+                oncontextmenu="return false;"
               >
 
+              <!-- TRANSPARENT ANTI-SAVE SHIELD (prevents right-click save, dragging, and inspect targeting) -->
+              <div id="antiSaveShieldImage" class="absolute inset-0 z-20 cursor-default" oncontextmenu="return false;" ondragstart="return false;"></div>
+
               <!-- REPEATING WATERMARK GRID PATTERN (MATCHING FIGMA DIAGONAL PATTERN) -->
-              <div class="watermark-grid absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
+              <div class="watermark-grid absolute inset-0 pointer-events-none z-10 flex items-center justify-center overflow-hidden">
                 <div class="transform -rotate-22 flex flex-col items-center justify-center gap-6 sm:gap-8 opacity-75 scale-110">
                   <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.3)] tracking-wider drop-shadow-xs select-none">
                     <span>PREVIEW</span>
@@ -129,30 +152,103 @@
               </div>
 
               <!-- Top Left Low-Res Preview Pill Badge -->
-              <div class="absolute top-3 left-3 backdrop-blur-[8px] bg-[rgba(7,46,29,0.85)] border border-white/10 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+              <div class="absolute top-3 left-3 z-30 backdrop-blur-[8px] bg-[rgba(7,46,29,0.85)] border border-white/10 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm select-none">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#6fc384] animate-pulse"></span>
                 <span class="font-sans font-semibold text-[11px] text-[#fbfdf9]">Low-res preview</span>
               </div>
 
               <!-- Bottom Details Overlay Bar -->
-              <div class="absolute bottom-3 left-3 right-3 backdrop-blur-[8px] bg-[rgba(7,46,29,0.85)] border border-white/10 px-3.5 py-2 rounded-[10px] text-xs font-mono text-[rgba(251,253,249,0.85)] flex items-center justify-between shadow-sm">
-                <span id="previewActiveFilename" class="truncate max-w-[200px] font-semibold">aurora_full_ref.png</span>
-                <span class="text-[11px] text-[#6fc384] shrink-0">🔒 4K Master Unlocks On Payment</span>
+              <div class="absolute bottom-3 left-3 right-3 z-30 backdrop-blur-[8px] bg-[rgba(7,46,29,0.85)] border border-white/10 px-3.5 py-2 rounded-[10px] text-xs font-mono text-[rgba(251,253,249,0.85)] flex items-center justify-between shadow-sm select-none">
+                <span id="previewActiveFilename" class="truncate max-w-[200px] font-semibold">preview</span>
+                <span class="text-[11px] text-[#6fc384] shrink-0">🔒 Full Quality Unlocks On Payment</span>
               </div>
             </div>
 
-            <!-- NON-IMAGE / LOCKED PREVIEW FALLBACK CONTAINER -->
-            <div id="unsupportedPreviewContainer" class="hidden flex-col items-center justify-center p-8 text-center text-[#071a12]">
-              <div class="w-16 h-16 rounded-[16px] bg-[#edf7ef] border border-[#6fc384]/40 flex items-center justify-center mb-4">
-                <span id="unsupportedExtBadge" class="font-mono font-bold text-[18px] text-[#0a5530] uppercase">DOC</span>
+            <!-- 2. PREVIEW VIDEO DISPLAY (WATERMARKED & NO DOWNLOAD) -->
+            <div id="videoPreviewContainer" class="hidden relative w-full h-full flex flex-col items-center justify-center overflow-hidden bg-black/90 p-2">
+              <video
+                id="clientPreviewVideo"
+                controls
+                controlsList="nodownload nofullscreen noremoteplayback"
+                disablePictureInPicture
+                oncontextmenu="return false;"
+                class="w-full max-h-[420px] rounded-[12px] bg-black"
+                preload="metadata"
+              >
+                Your browser does not support video playback.
+              </video>
+
+              <!-- REPEATING WATERMARK GRID PATTERN OVER VIDEO -->
+              <div class="watermark-grid absolute inset-0 pointer-events-none z-10 flex items-center justify-center overflow-hidden">
+                <div class="transform -rotate-22 flex flex-col items-center justify-center gap-6 sm:gap-8 opacity-60 scale-110">
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.35)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.35)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.35)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                  <div class="flex items-center gap-8 sm:gap-14 font-heading font-bold text-[18px] sm:text-[22px] text-[rgba(251,253,249,0.35)] tracking-wider drop-shadow-xs select-none">
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                    <span>PREVIEW</span>
+                  </div>
+                </div>
               </div>
-              <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 mb-2">
+
+              <!-- Top Left Watermarked Preview Badge -->
+              <div class="absolute top-3 left-3 z-30 backdrop-blur-[8px] bg-[rgba(7,46,29,0.85)] border border-white/10 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm select-none">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#6fc384] animate-pulse"></span>
+                <span class="font-sans font-semibold text-[11px] text-[#fbfdf9]">Protected Video Preview</span>
+              </div>
+
+              <!-- Bottom Details Overlay Bar -->
+              <div class="absolute bottom-3 left-3 right-3 z-30 backdrop-blur-[8px] bg-[rgba(7,46,29,0.85)] border border-white/10 px-3.5 py-2 rounded-[10px] text-xs font-mono text-[rgba(251,253,249,0.85)] flex items-center justify-between shadow-sm select-none">
+                <span id="videoActiveFilename" class="truncate max-w-[200px] font-semibold">video.mp4</span>
+                <span class="text-[11px] text-[#6fc384] shrink-0">🔒 Master Video Unlocks On Payment</span>
+              </div>
+            </div>
+
+            <!-- 3. PREVIEW AUDIO DISPLAY (NO DOWNLOAD) -->
+            <div id="audioPreviewContainer" class="hidden flex-col items-center justify-center p-8 text-center text-[#071a12] w-full">
+              <div class="w-16 h-16 rounded-[16px] bg-[#edf7ef] border border-[#6fc384]/40 flex items-center justify-center mb-4">
+                <span class="font-mono font-bold text-[20px] text-[#0a5530]">🎵</span>
+              </div>
+              <h3 id="audioActiveFilename" class="font-heading font-bold text-[17px] text-[#071a12] mb-3">
+                audio.mp3
+              </h3>
+              <audio
+                id="clientPreviewAudio"
+                controls
+                controlsList="nodownload"
+                oncontextmenu="return false;"
+                class="w-full max-w-sm mb-3"
+              ></audio>
+              <p class="font-mono text-xs text-[#0a5530]">
+                Protected audio preview · Master quality unlocks on payment
+              </p>
+            </div>
+
+            <!-- 4. NON-PREVIEWABLE / LOCKED PREVIEW FALLBACK CONTAINER -->
+            <div id="unsupportedPreviewContainer" class="hidden relative flex-col items-center justify-center w-full h-[380px] sm:h-[430px] p-6 sm:p-8 text-center text-[#071a12] overflow-hidden">
+              <div class="absolute top-3 left-3 z-30 px-3 py-1 rounded-[10px] bg-[#edf7ef] border border-[#6fc384]/40 flex items-center justify-center shadow-xs select-none">
+                <span id="unsupportedExtBadge" class="font-mono font-bold text-[12px] text-[#0a5530] uppercase max-w-[80px] truncate">DOC</span>
+              </div>
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200 mb-3 shrink-0">
                 Locked & Encrypted
               </span>
-              <h3 id="unsupportedFilename" class="font-heading font-bold text-[17px] text-[#071a12] mb-1">
+              <h3 id="unsupportedFilename" class="font-heading font-bold text-[18px] leading-[24px] text-[#071a12] w-full max-w-[340px] truncate mb-2" title="">
                 filename.ext
               </h3>
-              <p class="font-sans text-[13px] leading-[20px] text-[rgba(7,46,29,0.65)] max-w-xs">
+              <p class="font-sans text-[13px] leading-[20px] text-[rgba(7,46,29,0.65)] max-w-[320px]">
                 This deliverable file is secured in the vault. Full original files release automatically in the uncompressed client ZIP archive upon payment.
               </p>
             </div>
@@ -201,24 +297,95 @@
               Preview every file for free. Pay once to unlock full-resolution downloads and the commercial license.
             </p>
 
-            {% if vault.status == 'released' or vault.status == 'paid' %}
-              <div class="w-full py-3.5 px-4 rounded-[12px] bg-[#0c6d38] text-white font-sans font-semibold text-[15px] shadow-md flex items-center justify-center gap-2">
-                <span>✓ Paid & Unlocked</span>
+            {% if is_archived and not user_has_paid %}
+              <div class="w-full py-4 px-4 rounded-[12px] bg-amber-500/15 border border-amber-500/30 text-amber-200 font-sans text-center">
+                <div class="w-8 h-8 rounded-full bg-amber-500/20 text-amber-300 mx-auto flex items-center justify-center mb-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </div>
+                <p class="font-semibold text-[15px] mb-1 text-[#fbfdf9]">Vault Unlisted</p>
+                <p class="text-[13px] text-[rgba(251,253,249,0.7)]">This vault has been closed by the creator and is no longer accepting new purchases.</p>
               </div>
+            {% elif is_archived and user_has_paid %}
+              <div class="mb-3 px-3.5 py-2 rounded-[10px] bg-amber-500/15 border border-amber-500/25 text-amber-200 text-[12px] font-mono flex items-center gap-2">
+                <span>🔒</span>
+                <span>Archived by creator · Preserved in your account library</span>
+              </div>
+              {% if download_token %}
+                <a
+                  href="{% url 'download_vault_zip' download_token %}"
+                  class="w-full py-3.5 px-4 rounded-[12px] bg-[#128a45] hover:bg-[#0c6d38] text-white font-sans font-semibold text-[15px] shadow-md transition-all flex items-center justify-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span>Download All (.ZIP)</span>
+                </a>
+              {% else %}
+                <div class="w-full py-3.5 px-4 rounded-[12px] bg-[#0c6d38] text-white font-sans font-semibold text-[15px] shadow-md flex items-center justify-center gap-2">
+                  <span>✓ Purchased & Preserved</span>
+                </div>
+              {% endif %}
+            {% elif user_has_paid %}
+              {% if download_token %}
+                <a
+                  href="{% url 'download_vault_zip' download_token %}"
+                  class="w-full py-3.5 px-4 rounded-[12px] bg-[#128a45] hover:bg-[#0c6d38] text-white font-sans font-semibold text-[15px] shadow-md transition-all flex items-center justify-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span>Download All (.ZIP)</span>
+                </a>
+                <p class="font-sans text-[12px] text-[#6fc384] text-center pt-2">
+                  ✓ Paid & Unlocked · High-speed streaming ZIP
+                </p>
+              {% else %}
+                <div class="w-full py-3.5 px-4 rounded-[12px] bg-[#0c6d38] text-white font-sans font-semibold text-[15px] shadow-md flex items-center justify-center gap-2">
+                  <span>✓ Paid & Unlocked</span>
+                </div>
+              {% endif %}
+            {% elif request.user.is_authenticated and request.user == vault.creator %}
+              <a
+                href="{% url 'vault_detail' vault.id %}"
+                class="w-full py-3.5 px-4 rounded-[12px] bg-[rgba(251,253,249,0.12)] hover:bg-[rgba(251,253,249,0.2)] text-[#fbfdf9] font-sans font-semibold text-[15px] shadow-sm transition-all flex items-center justify-center gap-2"
+              >
+                <span>You created this vault · Manage files</span>
+              </a>
+            {% elif request.user.is_authenticated %}
+              <form method="POST" action="{% url 'create_checkout_session' vault.sharing_token %}">
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  id="authenticatedPayBtn"
+                  class="w-full py-3.5 px-4 rounded-[12px] bg-[#128a45] hover:bg-[#0c6d38] text-[#072e1d] hover:text-[#fbfdf9] font-sans font-semibold text-[15px] shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer group"
+                >
+                  <img src="{% static 'icons/lock.svg' %}" alt="" class="w-4 h-4">
+                  <span>Pay {{ vault.formatted_price }} & unlock files</span>
+                </button>
+              </form>
+              <p class="font-sans text-[12px] text-[rgba(251,253,249,0.5)] text-center pt-3 flex items-center justify-center gap-1">
+                <span>Purchasing as</span>
+                <strong class="text-[#6fc384] font-medium">{{ request.user.email }}</strong>
+              </p>
+              <p class="font-sans text-[12px] text-[rgba(251,253,249,0.45)] text-center pt-2">
+                Files release the moment payment clears.
+              </p>
             {% else %}
-              <button
-                type="button"
-                onclick="alert('Escrow payment flow simulation: Deliverables unlock immediately upon Stripe checkout!')"
+              <a
+                href="{% url 'register' %}?next={{ request.get_full_path }}"
                 class="w-full py-3.5 px-4 rounded-[12px] bg-[#128a45] hover:bg-[#0c6d38] text-[#072e1d] hover:text-[#fbfdf9] font-sans font-semibold text-[15px] shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer group"
               >
                 <img src="{% static 'icons/lock.svg' %}" alt="" class="w-4 h-4">
-                <span>Pay {{ vault.formatted_price }} & unlock files</span>
-              </button>
+                <span>Sign up to unlock ({{ vault.formatted_price }})</span>
+              </a>
+              <p class="font-sans text-[12px] text-[rgba(251,253,249,0.55)] text-center pt-3">
+                Account required so your files remain in your library forever.
+                <br>
+                Already have an account? <a href="{% url 'login' %}?next={{ request.get_full_path }}" class="text-[#6fc384] font-medium underline hover:text-[#b8f24d]">Log in</a>
+              </p>
             {% endif %}
-
-            <p class="font-sans text-[12px] text-[rgba(251,253,249,0.45)] text-center pt-3">
-              Files release the moment payment clears.
-            </p>
           </div>
 
         </div>
@@ -241,6 +408,8 @@
 const folders = JSON.parse('{{ folders_json|escapejs }}');
 const files = JSON.parse('{{ files_json|escapejs }}');
 const foldersSqlQuery = `{{ folders_sql_query|escapejs }}`;
+const downloadToken = {% if download_token %}"{{ download_token|escapejs }}"{% else %}null{% endif %};
+const userHasAccess = {% if user_has_paid %}true{% else %}false{% endif %};
 
 // PRINT GENERATED DATABASE QUERY IN BROWSER CONSOLE (F12)
 if (foldersSqlQuery) {
@@ -266,9 +435,32 @@ const footerStatsLabel = document.getElementById('footerStatsLabel');
 const imagePreviewContainer = document.getElementById('imagePreviewContainer');
 const clientPreviewImg = document.getElementById('clientPreviewImg');
 const previewActiveFilename = document.getElementById('previewActiveFilename');
+
+const videoPreviewContainer = document.getElementById('videoPreviewContainer');
+const clientPreviewVideo = document.getElementById('clientPreviewVideo');
+const videoActiveFilename = document.getElementById('videoActiveFilename');
+
+const audioPreviewContainer = document.getElementById('audioPreviewContainer');
+const clientPreviewAudio = document.getElementById('clientPreviewAudio');
+const audioActiveFilename = document.getElementById('audioActiveFilename');
+
 const unsupportedPreviewContainer = document.getElementById('unsupportedPreviewContainer');
 const unsupportedExtBadge = document.getElementById('unsupportedExtBadge');
 const unsupportedFilename = document.getElementById('unsupportedFilename');
+
+// Prevent contextmenu, dragging, and image save keys globally on preview
+const previewWrapper = document.getElementById('previewWrapper');
+if (previewWrapper) {
+  previewWrapper.addEventListener('contextmenu', e => e.preventDefault());
+  previewWrapper.addEventListener('dragstart', e => e.preventDefault());
+}
+
+document.addEventListener('keydown', e => {
+  // Prevent Ctrl+S / Cmd+S, Ctrl+P / Cmd+P, Ctrl+U / Cmd+U
+  if ((e.ctrlKey || e.metaKey) && ['s', 'p', 'u'].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+  }
+});
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return '0 B';
@@ -328,6 +520,18 @@ function renderBreadcrumbs() {
 function selectFile(file) {
   activeFileId = file.id;
 
+  // Stop video or audio if currently playing
+  if (clientPreviewVideo) {
+    clientPreviewVideo.pause();
+    clientPreviewVideo.removeAttribute('src');
+    clientPreviewVideo.load();
+  }
+  if (clientPreviewAudio) {
+    clientPreviewAudio.pause();
+    clientPreviewAudio.removeAttribute('src');
+    clientPreviewAudio.load();
+  }
+
   // Update selection UI
   document.querySelectorAll('.client-file-item').forEach(el => {
     el.classList.remove('ring-2', 'ring-[#0c6d38]', 'bg-[#edf7ef]', 'border-[#0c6d38]');
@@ -341,17 +545,40 @@ function selectFile(file) {
 
   const ext = getFileExtension(file.name).toLowerCase();
   const imageExts = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
+  const videoExts = ['mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v'];
+  const audioExts = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'];
 
-  if (imageExts.includes(ext) || file.url || file.preview_url) {
+  const isImage = file.is_image || imageExts.includes(ext);
+  const isVideo = file.is_video || videoExts.includes(ext);
+  const isAudio = file.is_audio || audioExts.includes(ext);
+
+  // Hide all containers first
+  imagePreviewContainer.classList.add('hidden');
+  videoPreviewContainer.classList.add('hidden');
+  audioPreviewContainer.classList.add('hidden');
+  audioPreviewContainer.classList.remove('flex');
+  unsupportedPreviewContainer.classList.add('hidden');
+  unsupportedPreviewContainer.classList.remove('flex');
+
+  if (isImage && (file.url || fallbackPreviewImg)) {
     imagePreviewContainer.classList.remove('hidden');
-    unsupportedPreviewContainer.classList.add('hidden');
-    clientPreviewImg.src = file.preview_url || file.url || fallbackPreviewImg;
+    clientPreviewImg.src = file.url || fallbackPreviewImg;
     previewActiveFilename.textContent = file.name;
+  } else if (isVideo && file.url) {
+    videoPreviewContainer.classList.remove('hidden');
+    clientPreviewVideo.src = file.url;
+    videoActiveFilename.textContent = file.name;
+  } else if (isAudio && file.url) {
+    audioPreviewContainer.classList.remove('hidden');
+    audioPreviewContainer.classList.add('flex');
+    clientPreviewAudio.src = file.url;
+    audioActiveFilename.textContent = file.name;
   } else {
-    imagePreviewContainer.classList.add('hidden');
     unsupportedPreviewContainer.classList.remove('hidden');
+    unsupportedPreviewContainer.classList.add('flex');
     unsupportedExtBadge.textContent = ext.toUpperCase();
     unsupportedFilename.textContent = file.name;
+    unsupportedFilename.title = file.name;
   }
 }
 
@@ -404,8 +631,32 @@ function renderTree() {
       }`;
 
       const imageExts = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
-      const isImg = imageExts.includes(ext.toLowerCase());
-      const previewStatusText = isImg ? 'Watermarked preview' : 'Locked';
+      const videoExts = ['mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v'];
+      const audioExts = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'];
+      const isImg = f.is_image || imageExts.includes(ext.toLowerCase());
+      const isVid = f.is_video || videoExts.includes(ext.toLowerCase());
+      const isAud = f.is_audio || audioExts.includes(ext.toLowerCase());
+
+      let previewStatusText = 'Locked';
+      if (isImg) previewStatusText = 'Watermarked preview';
+      else if (isVid) previewStatusText = 'Protected video';
+      else if (isAud) previewStatusText = 'Protected audio';
+
+      let downloadActionHtml = '';
+      if (userHasAccess && downloadToken) {
+        downloadActionHtml = `
+          <a
+            href="/download/${downloadToken}/file/${f.id}/"
+            title="Download ${f.name}"
+            class="p-1 rounded-[6px] hover:bg-stone-200 text-[#0c6d38] transition-colors"
+            onclick="event.stopPropagation();"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+          </a>
+        `;
+      }
 
       card.innerHTML = `
         <div class="flex items-center gap-3 min-w-0">
@@ -419,7 +670,8 @@ function renderTree() {
         <div class="flex items-center gap-2 shrink-0 font-mono text-[11px] text-[rgba(7,46,29,0.5)]">
           <span>${formatBytes(f.size)}</span>
           <span>·</span>
-          <span class="${isImg ? 'text-[#0c6d38] font-semibold' : ''}">${previewStatusText}</span>
+          <span class="${isImg ? 'text-[#0c6d38] font-semibold' : ''}">${userHasAccess ? 'Unlocked' : previewStatusText}</span>
+          ${downloadActionHtml}
         </div>
       `;
 

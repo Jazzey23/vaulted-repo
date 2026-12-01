@@ -4,8 +4,11 @@ import shutil
 from django.conf import settings
 from django.test import TestCase, Client
 from django.urls import reverse
+from django.utils import timezone
 from apps.accounts.models import CustomUser
 from apps.vaults.models import Vault, Folder, File
+from apps.payments.models import Payment
+from apps.downloads.models import DownloadLink
 
 class VaultsViewTests(TestCase):
     def setUp(self):
@@ -27,7 +30,7 @@ class VaultsViewTests(TestCase):
     def test_home_page_renders_ok(self):
         response = self.client.get(reverse('home'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Vaultwork')
+        self.assertContains(response, 'VAULTED')
 
     def test_dashboard_requires_login(self):
         response = self.client.get(reverse('dashboard'))
@@ -65,6 +68,7 @@ class VaultsViewTests(TestCase):
         self.assertContains(response, '+ Files')
         self.assertContains(response, 'Upload')
         self.assertContains(response, 'Vault root')
+        self.assertNotContains(response, 'Client Handle / Name')
 
     def test_create_vault_with_nested_folder_tree(self):
         self.client.login(email='remy@studio.com', password='TestPassword123!')
@@ -279,7 +283,7 @@ class VaultsViewTests(TestCase):
         self.assertContains(response, '$480')
         self.assertContains(response, 'Low-res preview')
         self.assertContains(response, 'PREVIEW')
-        self.assertContains(response, 'Pay $480 & unlock files')
+        self.assertContains(response, 'Sign up to unlock ($480)')
         self.assertContains(response, 'Watermark Protected')
         self.assertContains(response, 'images/vault-aurora.png')
 
@@ -287,7 +291,7 @@ class VaultsViewTests(TestCase):
         vault.refresh_from_db()
         self.assertEqual(vault.views_count, 1)
 
-    def test_delete_vault(self):
+    def test_delete_vault_hard_deletes_when_no_sales(self):
         self.client.login(email='remy@studio.com', password='TestPassword123!')
         vault = Vault.objects.create(
             creator=self.user,
@@ -301,6 +305,97 @@ class VaultsViewTests(TestCase):
         response = self.client.post(reverse('delete_vault', kwargs={'vault_id': vault_id}))
         self.assertRedirects(response, reverse('dashboard'))
         self.assertFalse(Vault.objects.filter(id=vault_id).exists())
+
+    def test_delete_vault_soft_deletes_when_paid_orders_exist(self):
+        from apps.payments.models import Payment
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='Sold Vault',
+            price_cents=12000,
+            status='paid'
+        )
+        buyer = CustomUser.objects.create_user(
+            email='paidbuyer@studio.com',
+            password='TestPassword123!',
+            username='paidbuyer'
+        )
+        # Create a successful payment
+        Payment.objects.create(
+            vault=vault,
+            client=buyer,
+            client_email='paidbuyer@studio.com',
+            amount_cents=12000,
+            gateway_reference_id='pi_test_123',
+            status='succeeded'
+        )
+
+        # POST to delete
+        response = self.client.post(reverse('delete_vault', kwargs={'vault_id': vault.id}))
+        self.assertRedirects(response, reverse('dashboard'))
+
+        # Vault MUST NOT be deleted from DB
+        vault.refresh_from_db()
+        self.assertTrue(Vault.objects.filter(id=vault.id).exists())
+        self.assertTrue(vault.is_archived)
+        self.assertEqual(vault.status, 'archived')
+
+    def test_payment_protect_prevents_raw_hard_delete(self):
+        from apps.payments.models import Payment
+        from django.db.models import ProtectedError
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='Protected Vault',
+            price_cents=5000,
+            status='paid'
+        )
+        Payment.objects.create(
+            vault=vault,
+            client_email='buyer@test.com',
+            amount_cents=5000,
+            gateway_reference_id='pi_protect_123',
+            status='succeeded'
+        )
+        # Directly invoking vault.delete() should raise ProtectedError
+        with self.assertRaises(ProtectedError):
+            vault.delete()
+
+    def test_archived_vault_public_view_states(self):
+        from apps.payments.models import Payment
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='Archived Display Vault',
+            price_cents=5000,
+            status='archived',
+            is_archived=True
+        )
+        buyer = CustomUser.objects.create_user(
+            email='archivedbuyer@studio.com',
+            password='TestPassword123!',
+            username='archivedbuyer'
+        )
+        Payment.objects.create(
+            vault=vault,
+            client=buyer,
+            client_email='archivedbuyer@studio.com',
+            amount_cents=5000,
+            gateway_reference_id='pi_archived_123',
+            status='succeeded'
+        )
+        url = reverse('public_vault', kwargs={'sharing_token': vault.sharing_token})
+
+        # 1. Unauthenticated / Non-buyer sees Vault Unlisted notice
+        unauth_resp = self.client.get(url)
+        self.assertEqual(unauth_resp.status_code, 200)
+        self.assertContains(unauth_resp, 'Vault Unlisted')
+        self.assertContains(unauth_resp, 'This vault has been closed by the creator')
+
+        # 2. Authenticated buyer who paid sees Purchased & Preserved
+        self.client.login(email='archivedbuyer@studio.com', password='TestPassword123!')
+        buyer_resp = self.client.get(url)
+        self.assertEqual(buyer_resp.status_code, 200)
+        self.assertContains(buyer_resp, 'Purchased & Preserved')
+        self.assertContains(buyer_resp, 'Archived by creator')
 
     def test_cannot_delete_other_user_vault(self):
         other_user = CustomUser.objects.create_user(
@@ -365,6 +460,40 @@ class VaultsViewTests(TestCase):
         self.assertRedirects(resp, reverse('vault_detail', kwargs={'vault_id': vault.id}))
         self.assertFalse(File.objects.filter(id=file_obj.id).exists())
 
+    def test_public_vault_auth_gating(self):
+        vault = Vault.objects.create(
+            creator=self.user,
+            title='Auth Gating Vault',
+            price_cents=4500,
+            status='pending'
+        )
+        url = reverse('public_vault', kwargs={'sharing_token': vault.sharing_token})
+
+        # 1. Unauthenticated visitor: Must see sign up gate
+        unauth_resp = self.client.get(url)
+        self.assertEqual(unauth_resp.status_code, 200)
+        self.assertContains(unauth_resp, 'Sign up to unlock ($45)')
+        self.assertContains(unauth_resp, f"/register/?next={url}")
+
+        # 2. Authenticated as creator: Must see creator notice
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        creator_resp = self.client.get(url)
+        self.assertEqual(creator_resp.status_code, 200)
+        self.assertContains(creator_resp, 'You created this vault')
+        self.client.logout()
+
+        # 3. Authenticated as a buyer: Must see pay button with buyer email
+        buyer = CustomUser.objects.create_user(
+            email='buyer@studio.com',
+            password='TestPassword123!',
+            username='buyer_user'
+        )
+        self.client.login(email='buyer@studio.com', password='TestPassword123!')
+        buyer_resp = self.client.get(url)
+        self.assertEqual(buyer_resp.status_code, 200)
+        self.assertContains(buyer_resp, 'Pay $45 & unlock files')
+        self.assertContains(buyer_resp, 'buyer@studio.com')
+
     def test_delete_folder_cleans_up_subfolders_and_files(self):
         from apps.vaults.models import Folder, File
         self.client.login(email='remy@studio.com', password='TestPassword123!')
@@ -387,3 +516,184 @@ class VaultsViewTests(TestCase):
         self.assertFalse(Folder.objects.filter(id=parent_folder.id).exists())
         self.assertFalse(Folder.objects.filter(id=sub_folder.id).exists())
         self.assertFalse(File.objects.filter(id=file_obj.id).exists())
+
+    def test_dashboard_dual_tabs_navigation(self):
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        
+        # 1. Created Vaults Tab
+        resp_created = self.client.get(reverse('dashboard') + '?tab=created')
+        self.assertEqual(resp_created.status_code, 200)
+        self.assertContains(resp_created, 'Created Vaults')
+        self.assertContains(resp_created, 'Purchased')
+        self.assertContains(resp_created, 'Released this month')
+        self.assertNotContains(resp_created, 'Drop deliverables to start a new vault')
+        self.assertContains(resp_created, 'globalDropOverlay')
+
+        # 2. Purchased Vaults Tab (empty state)
+        resp_purchased = self.client.get(reverse('dashboard') + '?tab=purchased')
+        self.assertEqual(resp_purchased.status_code, 200)
+        self.assertContains(resp_purchased, 'Your Library')
+        self.assertContains(resp_purchased, 'No purchases yet')
+        self.assertNotContains(resp_purchased, 'Released this month')
+
+    def test_dashboard_purchased_tab_with_payments_and_badges(self):
+        from apps.payments.models import Payment
+        from apps.downloads.models import DownloadLink
+        from django.utils import timezone
+
+        seller = CustomUser.objects.create_user(
+            email='seller_art@studio.com',
+            password='TestPassword123!',
+            username='seller_art'
+        )
+        if hasattr(seller, 'profile'):
+            seller.profile.display_name = 'Kettle Studio'
+            seller.profile.save()
+
+        vault = Vault.objects.create(
+            creator=seller,
+            title='Epic Fantasy Pack',
+            price_cents=7500,
+            status='paid'
+        )
+        File.objects.create(
+            vault=vault,
+            original_filename='fantasy_hero.png',
+            file_type='image/png',
+            storage_path=f"vaults/{vault.id}/fantasy_hero.png",
+            file_size_bytes=5242880
+        )
+
+        payment = Payment.objects.create(
+            vault=vault,
+            client=self.user,
+            client_email=self.user.email,
+            amount_cents=7500,
+            gateway_reference_id='pi_fantasy_7500',
+            status='succeeded',
+            paid_at=timezone.now()
+        )
+        download_link = DownloadLink.objects.create(
+            vault=vault,
+            payment=payment,
+            expires_at=timezone.now() + timezone.timedelta(days=30),
+            download_count=0
+        )
+
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+
+        # 1. First check: 0 downloads -> Ready to download badge
+        resp = self.client.get(reverse('dashboard') + '?tab=purchased')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Epic Fantasy Pack')
+        self.assertContains(resp, 'Kettle Studio')
+        self.assertContains(resp, '$75')
+        self.assertContains(resp, 'Ready to download')
+        self.assertContains(resp, '1 file')
+
+        # 2. Increment download count -> Downloaded badge
+        download_link.download_count = 3
+        download_link.save()
+
+        resp_after_download = self.client.get(reverse('dashboard') + '?tab=purchased')
+        self.assertEqual(resp_after_download.status_code, 200)
+        self.assertContains(resp_after_download, 'Downloaded (3x)')
+        self.assertNotContains(resp_after_download, 'Ready to download')
+
+    def test_unauthenticated_user_cannot_access_download_token_on_paid_vault(self):
+        seller = CustomUser.objects.create_user(
+            email='artist_seller@studio.com',
+            password='TestPassword123!',
+            username='artistseller'
+        )
+        vault = Vault.objects.create(
+            creator=seller,
+            title='Sold Deliverable Vault',
+            price_cents=5000,
+            status='paid'
+        )
+        buyer = CustomUser.objects.create_user(
+            email='actual_buyer@studio.com',
+            password='TestPassword123!',
+            username='actualbuyer'
+        )
+        payment = Payment.objects.create(
+            vault=vault,
+            client=buyer,
+            client_email=buyer.email,
+            amount_cents=5000,
+            gateway_reference_id='pi_sold_123',
+            status='succeeded',
+            paid_at=timezone.now()
+        )
+        DownloadLink.objects.create(
+            vault=vault,
+            payment=payment,
+            token='secret-token-xyz',
+            expires_at=timezone.now() + timezone.timedelta(days=30),
+            download_count=0
+        )
+
+        url = reverse('public_vault', kwargs={'sharing_token': vault.sharing_token})
+
+        # 1. Unauthenticated visitor must NOT see or receive download_token
+        unauth_resp = self.client.get(url)
+        self.assertEqual(unauth_resp.status_code, 200)
+        self.assertFalse(unauth_resp.context['user_has_paid'])
+        self.assertIsNone(unauth_resp.context['download_token'])
+        self.assertNotContains(unauth_resp, 'secret-token-xyz')
+        self.assertNotContains(unauth_resp, 'Download All (.ZIP)')
+
+        # 2. Authenticated non-buyer must NOT receive download_token
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+        nonbuyer_resp = self.client.get(url)
+        self.assertEqual(nonbuyer_resp.status_code, 200)
+        self.assertFalse(nonbuyer_resp.context['user_has_paid'])
+        self.assertIsNone(nonbuyer_resp.context['download_token'])
+        self.assertNotContains(nonbuyer_resp, 'secret-token-xyz')
+        self.client.logout()
+
+        # 3. Authenticated actual buyer receives download_token
+        self.client.login(email='actual_buyer@studio.com', password='TestPassword123!')
+        buyer_resp = self.client.get(url)
+        self.assertEqual(buyer_resp.status_code, 200)
+        self.assertTrue(buyer_resp.context['user_has_paid'])
+        self.assertEqual(buyer_resp.context['download_token'], 'secret-token-xyz')
+        self.assertContains(buyer_resp, 'secret-token-xyz')
+        self.assertContains(buyer_resp, 'Download All (.ZIP)')
+
+    def test_create_vault_with_duplicate_filenames_in_different_folders(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.login(email='remy@studio.com', password='TestPassword123!')
+
+        f1 = SimpleUploadedFile("asset.png", b"file1_content", content_type="image/png")
+        f2 = SimpleUploadedFile("asset.png", b"file2_content", content_type="image/png")
+
+        tree_structure = json.dumps([
+            {'id': 'folder1', 'name': 'Folder One', 'parentId': None},
+            {'id': 'folder2', 'name': 'Folder Two', 'parentId': None},
+        ])
+        files_meta = json.dumps([
+            {'id': 'item1', 'name': 'asset.png', 'size': 13, 'folderId': 'folder1'},
+            {'id': 'item2', 'name': 'asset.png', 'size': 13, 'folderId': 'folder2'},
+        ])
+
+        response = self.client.post(reverse('create_vault'), {
+            'title': 'Duplicate Filenames Vault',
+            'price': '50',
+            'tree_structure': tree_structure,
+            'files_meta': files_meta,
+            'uploaded_files': [f1, f2]
+        })
+        vault = Vault.objects.get(title='Duplicate Filenames Vault')
+        self.assertRedirects(response, reverse('vault_detail', kwargs={'vault_id': vault.id}))
+
+        files = list(vault.files.all().order_by('id'))
+        self.assertEqual(len(files), 2)
+        self.assertEqual(files[0].original_filename, 'asset.png')
+        self.assertEqual(files[1].original_filename, 'asset.png')
+        # Ensure they are saved in their respective folders
+        self.assertEqual(files[0].folder.name, 'Folder One')
+        self.assertEqual(files[1].folder.name, 'Folder Two')
+        # Ensure actual storage paths are distinct
+        self.assertNotEqual(files[0].storage_path, files[1].storage_path)

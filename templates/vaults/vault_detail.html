@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ vault.title }} — Vaultwork{% endblock %}
+{% block title %}{{ vault.title }} — VAULTED{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -27,12 +27,9 @@
   <header class="sticky top-0 z-40 backdrop-blur-[12px] bg-[rgba(244,247,242,0.85)] border-b border-[rgba(7,46,29,0.1)]">
     <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between">
       <!-- Logo / Brand -->
-      <a href="{% url 'dashboard' %}" class="flex items-center gap-[10px] group">
-        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm">
-          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
-        </div>
+      <a href="{% url 'dashboard' %}" class="flex items-center group">
         <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#071a12]">
-          Vaultwork
+          VAULTED
         </span>
       </a>
 
@@ -81,8 +78,7 @@
               </span>
             </div>
             <p class="font-sans text-[14px] text-[rgba(7,46,29,0.55)]">
-              Client: <span class="font-mono text-[#0a4127] font-semibold">{{ vault.client_handle }}</span>
-              · Price: <span class="font-semibold text-[#071a12]">{{ vault.formatted_price }}</span>
+              Price: <span class="font-semibold text-[#071a12]">{{ vault.formatted_price }}</span>
               · Created: <span class="font-mono text-xs">{{ vault.created_at|date:"M d, Y" }}</span>
             </p>
           </div>
@@ -219,9 +215,9 @@
           <div class="bg-[#fbfdf9] border border-[rgba(7,46,29,0.12)] rounded-[20px] p-6 shadow-[0px_1px_3px_rgba(7,46,29,0.05)]">
             <div class="flex items-start justify-between gap-4 mb-4">
               <div>
-                <h3 class="font-heading font-bold text-[19px] text-[#071a12]">Client Access & Escrow Link</h3>
+                <h3 class="font-heading font-bold text-[19px] text-[#071a12]">Public Access & Escrow Link</h3>
                 <p class="font-sans text-[14px] text-[rgba(7,46,29,0.6)] pt-0.5">
-                  Share this unique link with <strong class="text-[#071a12]">{{ vault.client_handle }}</strong>. Previews are watermarked until they pay.
+                  Share this unique link to sell or deliver these files. Previews are watermarked until paid.
                 </p>
               </div>
               <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#edf7ef] text-[#0a5530] border border-[#6fc384]/30">
@@ -268,22 +264,18 @@
               </div>
             </div>
 
-            <!-- Client Escrow Stats -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <!-- Access & Escrow Stats -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
               <div class="p-3.5 rounded-[12px] bg-white border border-[rgba(7,46,29,0.08)]">
                 <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Unlock Price</p>
                 <p class="font-heading font-bold text-[18px] text-[#071a12] pt-0.5">{{ vault.formatted_price }}</p>
-              </div>
-              <div class="p-3.5 rounded-[12px] bg-white border border-[rgba(7,46,29,0.08)]">
-                <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Client</p>
-                <p class="font-mono font-semibold text-[13px] text-[#0a4127] pt-1 truncate">{{ vault.client_handle }}</p>
               </div>
               <div class="p-3.5 rounded-[12px] bg-white border border-[rgba(7,46,29,0.08)]">
                 <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Status</p>
                 <p class="font-sans font-semibold text-[13px] text-[#071a12] pt-1">{{ vault.status_label }}</p>
               </div>
               <div class="p-3.5 rounded-[12px] bg-white border border-[rgba(7,46,29,0.08)]">
-                <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Client Views</p>
+                <p class="font-mono text-[10px] uppercase tracking-wider text-[rgba(7,46,29,0.45)]">Views</p>
                 <p class="font-heading font-bold text-[18px] text-[#071a12] pt-0.5">{{ vault.views_count }}</p>
               </div>
             </div>
@@ -821,7 +813,7 @@ function openFilePreview(file) {
     // Supported Text
     const textContainer = document.createElement('div');
     textContainer.className = 'w-full max-h-[50vh] overflow-y-auto bg-white p-5 rounded-[14px] border border-[rgba(7,46,29,0.12)] font-mono text-[13px] leading-[22px] text-[#071a12] whitespace-pre-wrap';
-    textContainer.textContent = `[Preview of ${file.name}]\n\nAutomata Deliverables Manifest\n=================================\nProject: {{ vault.title }}\nClient: {{ vault.client_handle }}\nFilesize: ${formatBytes(file.size)}\nStatus: Escrow Verified\n\nDeliverable files remain encrypted and protected until payment unlock.`;
+    textContainer.textContent = `[Preview of ${file.name}]\n\nAutomata Deliverables Manifest\n=================================\nProject: {{ vault.title }}\nFilesize: ${formatBytes(file.size)}\nStatus: Escrow Verified\n\nDeliverable files remain encrypted and protected until payment unlock.`;
     previewBody.appendChild(textContainer);
 
   } else if (videoExts.includes(ext)) {
