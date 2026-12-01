@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Payment Confirmed — {{ vault.title }} — Vaultwork{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-[#072e1d] text-[#fbfdf9] font-sans selection:bg-[#128a45] selection:text-white relative overflow-hidden">
+
+  <!-- Ambient Glow Orbs -->
+  <div class="absolute w-[450px] h-[450px] rounded-full bg-[rgba(18,138,69,0.25)] blur-[100px] -top-20 -left-20 pointer-events-none"></div>
+  <div class="absolute w-[400px] h-[400px] rounded-full bg-[rgba(184,242,77,0.12)] blur-[100px] top-1/2 -right-20 pointer-events-none"></div>
+
+  <!-- HEADER -->
+  <header class="relative z-10 border-b border-[rgba(251,253,249,0.1)] backdrop-blur-md bg-[#072e1d]/80">
+    <div class="max-w-[1024px] mx-auto px-5 py-4 flex items-center justify-between">
+      <a href="{% url 'home' %}" class="flex items-center gap-[10px] group">
+        <div class="w-[32px] h-[32px] rounded-[8px] bg-[#0c6d38] flex items-center justify-center shadow-sm group-hover:bg-[#128a45] transition-colors">
+          <img src="{% static 'icons/nav-logo.svg' %}" alt="Vaultwork" class="w-[17px] h-[17px]">
+        </div>
+        <span class="font-heading font-bold text-[19px] leading-[28.5px] tracking-[-0.475px] text-[#fbfdf9]">
+          Vaultwork
+        </span>
+      </a>
+
+      <div class="flex items-center gap-3">
+        <a
+          href="{% url 'dashboard' %}?tab=purchased"
+          class="font-sans font-semibold text-[14px] text-[rgba(251,253,249,0.8)] hover:text-[#fbfdf9] transition-colors"
+        >
+          My Library
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SUCCESS CARD -->
+  <main class="flex-grow flex items-center justify-center p-6 relative z-10 py-12">
+    <div class="w-full max-w-[560px]">
+
+      <!-- CELEBRATION BADGE & TITLE -->
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 rounded-full bg-[#128a45]/20 border-2 border-[#128a45] text-[#b8f24d] flex items-center justify-center mx-auto mb-4 shadow-[0_0_24px_rgba(18,138,69,0.4)]">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <span class="font-mono text-xs font-semibold uppercase tracking-[1.5px] text-[#6fc384]">
+          Payment Confirmed
+        </span>
+        <h1 class="font-heading font-bold text-[32px] sm:text-[36px] leading-[42px] text-[#fbfdf9] tracking-[-0.6px] mt-1">
+          Your deliverables are unlocked!
+        </h1>
+        <p class="font-sans text-[15px] leading-[22px] text-[rgba(251,253,249,0.7)] mt-2">
+          Receipt sent to <strong class="text-white">{{ payment.client_email }}</strong>
+        </p>
+      </div>
+
+      <!-- DELIVERABLE VAULT SUMMARY CARD -->
+      <div class="bg-[#fbfdf9] text-[#071a12] rounded-[24px] p-6 shadow-2xl border border-[rgba(251,253,249,0.15)] mb-6">
+        <div class="flex items-center gap-4 pb-5 border-b border-[rgba(7,46,29,0.08)]">
+          <div class="w-14 h-14 rounded-[14px] overflow-hidden bg-[#d3ecd8] shrink-0 border border-[rgba(7,46,29,0.1)]">
+            <img src="{% static vault.thumbnail %}" alt="{{ vault.title }}" class="w-full h-full object-cover">
+          </div>
+          <div class="min-w-0 flex-grow">
+            <h2 class="font-heading font-bold text-[18px] text-[#071a12] truncate">
+              {{ vault.title }}
+            </h2>
+            <p class="font-sans text-[13px] text-[rgba(7,46,29,0.6)]">
+              Delivered by <span class="font-semibold text-[#0a5530]">{{ vault.creator.profile.display_name|default:vault.creator.email }}</span>
+            </p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="font-mono font-bold text-[18px] text-[#0c6d38]">
+              {{ vault.formatted_price }}
+            </p>
+            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#edf7ef] text-[#0a5530] font-semibold border border-[#6fc384]/30">
+              Paid
+            </span>
+          </div>
+        </div>
+
+        <!-- Contents Breakdown -->
+        <div class="py-4 grid grid-cols-2 gap-3 text-center border-b border-[rgba(7,46,29,0.08)] font-mono text-[13px]">
+          <div class="p-2.5 rounded-[12px] bg-[#f4f7f2]">
+            <span class="block text-[10px] uppercase text-[rgba(7,46,29,0.5)]">Files</span>
+            <strong class="text-[#071a12] text-[15px] font-heading">{{ total_files }} file{{ total_files|pluralize }}</strong>
+          </div>
+          <div class="p-2.5 rounded-[12px] bg-[#f4f7f2]">
+            <span class="block text-[10px] uppercase text-[rgba(7,46,29,0.5)]">Archive Size</span>
+            <strong class="text-[#071a12] text-[15px] font-heading">{{ total_size|filesizeformat }}</strong>
+          </div>
+        </div>
+
+        <!-- Permanent Access Guarantee Banner -->
+        <div class="mt-4 p-3.5 rounded-[14px] bg-[#edf7ef] border border-[#6fc384]/40 flex items-start gap-3">
+          <div class="text-[#0c6d38] shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <p class="font-sans font-semibold text-[13px] text-[#0a5530]">
+              Saved to your account forever
+            </p>
+            <p class="font-sans text-[12px] text-[rgba(7,46,29,0.65)] leading-[18px]">
+              This vault is permanently unlocked in your <strong class="text-[#071a12]">Purchased Library</strong>. Even if the creator unlists the link, your deliverables will never disappear.
+            </p>
+          </div>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="mt-6 flex flex-col gap-3">
+          {% if download_link %}
+            <a
+              href="{% url 'download_vault_zip' download_link.token %}"
+              class="w-full py-3.5 px-4 rounded-[14px] bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] font-sans font-semibold text-[15px] shadow-md transition-all flex items-center justify-center gap-2 group cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-[#b8f24d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Download Deliverables (.ZIP)</span>
+            </a>
+            <a
+              href="{% url 'public_vault' sharing_token=vault.sharing_token %}"
+              class="w-full py-3 px-4 rounded-[14px] bg-[#f4f7f2] hover:bg-[#edf7ef] text-[#0a5530] font-sans font-semibold text-[14px] transition-all flex items-center justify-center gap-2 border border-[rgba(7,46,29,0.1)]"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <span>View Files Online</span>
+            </a>
+          {% else %}
+            <a
+              href="{% url 'public_vault' sharing_token=vault.sharing_token %}"
+              class="w-full py-3.5 px-4 rounded-[14px] bg-[#0c6d38] hover:bg-[#0a5530] text-[#fbfdf9] font-sans font-semibold text-[15px] shadow-md transition-all flex items-center justify-center gap-2 group cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-[#b8f24d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Open Vault & Download Deliverables</span>
+            </a>
+          {% endif %}
+
+          <a
+            href="{% url 'dashboard' %}?tab=purchased"
+            class="w-full py-2.5 px-4 rounded-[14px] text-[rgba(7,46,29,0.6)] hover:text-[#0a5530] font-sans text-center text-[13px] transition-all"
+          >
+            Go to My Purchased Library →
+          </a>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <p class="font-mono text-center text-xs text-[rgba(251,253,249,0.4)]">
+        Order reference #{{ payment.id }} · Secured by Vaultwork
+      </p>
+
+    </div>
+  </main>
+</div>
+{% endblock %}

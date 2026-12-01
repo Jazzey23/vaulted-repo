@@ -3,7 +3,7 @@ from django.conf import settings
 from apps.vaults.models import Vault
 
 class Payment(models.Model):
-    vault = models.ForeignKey(Vault, on_delete=models.CASCADE, related_name='payments')
+    vault = models.ForeignKey(Vault, on_delete=models.PROTECT, related_name='payments')
     client = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments')
     client_email = models.EmailField()
     amount_cents = models.IntegerField()
